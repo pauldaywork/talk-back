@@ -60,17 +60,23 @@ button. Claude stops and listens again.
 To end, say goodbye. Claude asks "Shall I save this?", and when you agree it
 saves the entry, says goodbye and stops listening. You can also press the End
 & save button, or run `/journal end`. These save at once, with a title,
-summary and tags written by a model call over the transcript.
+summary and tags written by a model call over the transcript. If you end
+before saying anything, no entry is written.
+
+A word Parakeet can't make out, or an answer Kokoro can't speak, shows as a
+toast and the session goes on. If the microphone or the voice helper stops,
+the band shows why and the session ends.
 
 While a session runs, Claude can only Read, Grep and Glob inside `~/Journal`,
 so it can look up earlier entries when you ask. Every other tool is denied.
 
 ## Entries
 
-Each session is written to `~/Journal` as it goes, as `YYYY-MM-DD HHMM.md`.
-When it ends, a header is added and the file is renamed
-`YYYY-MM-DD HHMM <title>.md`. A session that crashes keeps the transcript
-without a header.
+Each session is written to `~/Journal` as it goes, as `YYYY-MM-DD HHMM.md`,
+your words as soon as each pause ends. When it ends, a header is added and
+the file is renamed `YYYY-MM-DD HHMM <title>.md`. A session that crashes
+keeps the transcript without a header. A name already taken gets ` (2)`,
+` (3)` and so on, so no entry is written over.
 
 ```markdown
 ---
