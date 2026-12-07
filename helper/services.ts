@@ -1,0 +1,55 @@
+import type { Config } from './config.ts'
+
+export type Service = {
+  name: string; healthUrl: string; isHealthy(body: unknown): boolean; runArgs: string[]
+}
+export type Deps = {
+  fetch: typeof fetch
+  exec(argv: string[]): Promise<{ code: number; stderr: string }>
+  sleep(ms: number): Promise<void>
+  status(text: string): void
+}
+
+const origin = (url: string) => new URL(url).origin
+
+// shortcut: the plain GPU image suits RTX 30/40 cards; a 50-series needs
+// :latest-cu128 (see herdr-speak's gpu_image). The container usually exists.
+export const kokoroService = (c: Config): Service => ({
+  name: 'kokoro-tts',
+  healthUrl: `${origin(c.kokoroUrl)}/health`,
+  isHealthy: b => (b as { status?: string })?.status === 'healthy',
+  runArgs: ['--gpus', 'all', '-p', '127.0.0.1:8880:8880', 'ghcr.io/remsky/kokoro-fastapi-gpu:latest'],
+})
+
+export const parakeetService = (c: Config): Service => ({
+  name: 'parakeet',
+  healthUrl: `${origin(c.parakeetUrl)}/health`,
+  isHealthy: b => (b as { status?: string })?.status === 'ok',
+  runArgs: ['--gpus', 'all', '-p', '127.0.0.1:5092:5092', 'ghcr.io/achetronic/parakeet:0.12.0-cuda'],
+})
+
+async function healthy(s: Service, d: Deps): Promise<boolean> {
+  try {
+    const r = await d.fetch(s.healthUrl, { signal: AbortSignal.timeout(3000) })
+    return r.ok && s.isHealthy(await r.json())
+  } catch {
+    return false
+  }
+}
+
+// The 300 s default covers the first `docker run`, which downloads the image.
+export async function ensureService(s: Service, d: Deps, timeoutMs = 300_000): Promise<void> {
+  if (await healthy(s, d)) return
+  d.status(`Starting ${s.name}…`)
+  const exists = (await d.exec(['docker', 'container', 'inspect', s.name])).code === 0
+  const argv = exists
+    ? ['docker', 'start', s.name]
+    : ['docker', 'run', '-d', '--name', s.name, '--restart', 'unless-stopped', ...s.runArgs]
+  const ran = await d.exec(argv)
+  if (ran.code !== 0) throw new Error(`${argv.slice(0, 2).join(' ')} ${s.name} failed: ${ran.stderr.slice(-300)}`)
+  for (let waited = 0; waited < timeoutMs; waited += 1000) {
+    if (await healthy(s, d)) return
+    await d.sleep(1000)
+  }
+  throw new Error(`${s.name} didn't become healthy within ${timeoutMs / 1000} s`)
+}
