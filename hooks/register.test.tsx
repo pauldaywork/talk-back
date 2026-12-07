@@ -134,3 +134,52 @@ test('a slash command is not written into the entry', async ($, on) => {
   expect([...files.values()].join()).toContain('Typed words.')
   expect([...files.values()].join()).not.toContain('/journal end')
 })
+
+const PW_DUMP = JSON.stringify([
+  { id: 118, info: { props: { 'media.class': 'Audio/Source', 'node.name': 'mic.jack', 'node.nick': 'Stereo Microphone' } } },
+  { id: 112, info: { props: { 'media.class': 'Audio/Source', 'node.name': 'mic.built-in', 'node.nick': 'Digital Microphone' } } },
+])
+
+// A session-start harness with a store and a pw-dump to answer from.
+function micHarness(on: Parameters<Parameters<typeof test>[1]>[1], store: Map<string, unknown>) {
+  const opened: { env?: Record<string, string> }[] = []
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('env.get', () => ({ value: '/home/paul' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('store.get', (_, e) => ({ value: store.get(e.key) }))
+  on('store.set', (_, e) => { store.set(e.key, e.value); return { value: undefined } })
+  on('store.delete', (_, e) => { store.delete(e.key); return { value: undefined } })
+  on('process.run', () => ({ value: { exitCode: 0, stdout: PW_DUMP, stderr: '' } }))
+  on('process.open', (_, e) => { opened.push(e as { env?: Record<string, string> }); return { value: {} } })
+  on('process.read', () => new Promise<never>(() => {}))
+  return opened
+}
+
+test('/journal mic lists the mics, and a pick is kept and used', async ($, on) => {
+  const store = new Map<string, unknown>()
+  const opened = micHarness(on, store)
+  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
+
+  const list = (await $.command.run({ command: 'journal', ...TYPED, args: 'mic' })).text
+  expect(list).toContain('1. Stereo Microphone')
+  expect(list).toContain('0. Follow the system default ✓')
+
+  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'mic 1' })).text).toContain('Stereo Microphone')
+  expect(store.get('mic')).toBe('mic.jack')
+  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'mic 9' })).text).toContain('There is no mic 9')
+
+  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  expect(opened.at(-1)?.env).toEqual({ TALKBACK_MIC_TARGET: 'mic.jack' })
+})
+
+test('an unplugged mic falls back to the system default, with a toast', async ($, on) => {
+  const store = new Map<string, unknown>([['mic', 'usb.headset']])
+  const opened = micHarness(on, store)
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => { toasts.push(String((e as { text?: string }).text ?? JSON.stringify(e))); return { value: undefined } })
+  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  expect(opened.at(-1)?.env).toEqual({})
+  expect(toasts.join()).toContain("isn't plugged in")
+})

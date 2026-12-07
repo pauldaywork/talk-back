@@ -6,6 +6,7 @@ import { END_TOOL, isAllowedTool } from './lib/journalGuard.ts'
 import { HEADER_SYSTEM_PROMPT, JOURNAL_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
 import { encodeLine, parseHelperLine } from './lib/protocol.ts'
 import { JournalSession } from './lib/session.ts'
+import { micList, parseMics } from './lib/mics.ts'
 
 const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as JournalStatus)
 
@@ -29,6 +30,33 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
   return done
 }
 
+const MIC_KEY = 'mic' // the chosen mic's PipeWire node name; unset follows the system default
+
+const listMics = async ($: EngineInterface) => parseMics((await $.process.run(['pw-dump'])).stdout)
+
+// `/journal mic` lists the mics; `/journal mic <n>` picks one, 0 the system default.
+async function chooseMic($: EngineInterface, pick: string): Promise<string> {
+  const { mics, systemDefault } = await listMics($)
+  const chosen = (await $.store.get(MIC_KEY)) as string | undefined
+  if (!pick) return micList(mics, chosen, systemDefault)
+  const n = Number(pick)
+  if (n === 0) { await $.store.delete(MIC_KEY); return 'talk-back will follow the system default mic.' }
+  const mic = Number.isInteger(n) ? mics[n - 1] : undefined
+  if (!mic) return `There is no mic ${pick}.\n${micList(mics, chosen, systemDefault)}`
+  await $.store.set(MIC_KEY, mic.name)
+  return `talk-back will use ${mic.label}. It takes effect at the next /journal.`
+}
+
+// The chosen mic for the helper, unless it is unplugged: then the system default.
+async function micEnv($: EngineInterface): Promise<Record<string, string>> {
+  const chosen = (await $.store.get(MIC_KEY)) as string | undefined
+  if (!chosen) return {}
+  const { mics } = await listMics($).catch(() => ({ mics: [{ name: chosen, label: '' }] })) // can't tell: try it
+  if (mics.some(m => m.name === chosen)) return { TALKBACK_MIC_TARGET: chosen }
+  $.ui.toast("The mic you chose isn't plugged in, so the system default is used.")
+  return {}
+}
+
 // Answers why the helper did not start, or nothing once it runs.
 async function startSession($: EngineInterface): Promise<string | undefined> {
   const s = new JournalSession({
@@ -49,7 +77,8 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
   s.start()
   let opened: { token: Child }
   try {
-    opened = await $.process.open({ argv: ['bun', `${$.plugin.root}/helper/main.ts`], cwd: $.plugin.root })
+    const env = await micEnv($).catch(() => ({})) // a mic problem never blocks the session
+    opened = await $.process.open({ argv: ['bun', `${$.plugin.root}/helper/main.ts`], cwd: $.plugin.root, env })
   } catch (err) {
     const message = `The voice helper did not start: ${String(err)}.`
     await inOrder(async () => {
@@ -101,8 +130,8 @@ export const register: Register = on => {
     cwd = e.cwd
     journalDir = `${await $.env.get('HOME')}/Journal`
     await $.command.register({
-      name: 'journal', description: 'Start a spoken journal session (/journal end saves and stops)',
-      argumentHint: '[end]',
+      name: 'journal', description: 'Start a spoken journal session (/journal end saves and stops; /journal mic picks the mic)',
+      argumentHint: '[end | mic [number]]',
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
@@ -122,6 +151,10 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'journal' }, async ($, e) => {
+    const [verb = '', pick = ''] = e.args.trim().split(/\s+/)
+    if (verb === 'mic') {
+      return { text: await chooseMic($, pick).catch(err => `Couldn't list the mics: ${String(err)}`) }
+    }
     if (e.args.trim() === 'end') {
       if (!session?.isActive) return { text: 'No journal session is running.' }
       // In the background: a Haiku call and the queue can outlast the hook's budget.

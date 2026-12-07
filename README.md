@@ -129,6 +129,7 @@ Claude searches the folder it was started in.
 | Interrupt | Say "stop", or press the band's **Stop** button. | Claude stops talking and listens again. |
 | Look back | Ask: "what did I say about the move last month?" | Claude searches and reads earlier entries in `~/Journal`. |
 | Finish | Wrap up in a way that gets a reply: "Can we stop there?", "Can you save this?", or a short "Goodbye." straight after Claude's question. Claude asks "Shall I save this?"; say yes. | Claude titles and saves the entry, says goodbye, and the mic closes. |
+| Pick the mic | `/journal mic` lists them; `/journal mic 2` picks one, `/journal mic 0` follows the system default. | Kept across sessions; used from the next `/journal`. An unplugged pick falls back to the system default, with a toast. |
 | Finish right now | Press **End & save**, or type `/journal end`. | The entry is saved at once, with a title, summary and tags from a quick model call. No spoken goodbye. |
 
 The band above the prompt always says where you are:
@@ -289,9 +290,10 @@ been run that way.
 Check that `pw-record` is installed and that it can record on its own (the
 check in the quick start). The session ends; the entry so far is saved.
 
-**The band says `Listening` but nothing you say appears.** PipeWire is
-recording from the wrong source, or the mic is muted. The helper uses the
-default source; fix it there and record a test with `pw-record`.
+**The band says `Listening` but nothing you say appears.** talk-back is
+recording from the wrong mic, or it is muted or too quiet. `/journal mic`
+shows which one it uses and lets you pick another. Check the level with
+`wpctl status` (each source shows its volume).
 
 **`⚠ parakeet didn't become healthy within 300 s`** (or `kokoro-tts`). The
 container did not come up. Look at why:

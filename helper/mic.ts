@@ -1,12 +1,15 @@
 import { FrameSplitter } from './frames.ts'
 
+// The mic /journal mic chose; pw-record falls back to the default if it's gone.
+const target = () => (process.env.TALKBACK_MIC_TARGET ? ['--target', process.env.TALKBACK_MIC_TARGET] : [])
+
 // 16 kHz mono 16-bit from PipeWire's default source, as 512-sample frames.
 // TALKBACK_MIC_PCM names a raw s16le 16 kHz mono file to play instead, for tests.
 export async function* micFrames(signal: AbortSignal): AsyncGenerator<Float32Array> {
   const file = process.env.TALKBACK_MIC_PCM
   if (file) return yield* fileFrames(file, signal)
   const rec = Bun.spawn(
-    ['pw-record', '--raw', '--rate', '16000', '--channels', '1', '--format', 's16', '-'],
+    ['pw-record', '--raw', '--rate', '16000', '--channels', '1', '--format', 's16', ...target(), '-'],
     { stdout: 'pipe', stderr: 'ignore' },
   )
   signal.addEventListener('abort', () => rec.kill(), { once: true })
