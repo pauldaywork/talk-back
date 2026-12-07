@@ -1,0 +1,57 @@
+export type SegmenterOptions = {
+  threshold: number; silenceMs: number; minSpeechMs: number; preRollMs: number; maxMs: number
+}
+
+// Paul's turn: a 2 s pause ends a stretch of speech.
+export const LISTEN: SegmenterOptions = {
+  threshold: 0.5, silenceMs: 2000, minSpeechMs: 250, preRollMs: 300, maxMs: 600_000,
+}
+// While Claude speaks: short bursts, to catch "stop" quickly.
+export const STOP_WATCH: SegmenterOptions = {
+  threshold: 0.5, silenceMs: 400, minSpeechMs: 150, preRollMs: 100, maxMs: 3000,
+}
+
+export class Segmenter {
+  private pre: Float32Array[] = []
+  private seg: Float32Array[] = []
+  private speechFrames = 0
+  private silentFrames = 0
+
+  constructor(private o: SegmenterOptions, private frameMs = 32) {}
+
+  reset(): void {
+    this.pre = []; this.seg = []; this.speechFrames = 0; this.silentFrames = 0
+  }
+
+  // Returns a finished segment's audio, or null while none has finished.
+  push(frame: Float32Array, prob: number): Float32Array | null {
+    const isSpeech = prob >= this.o.threshold
+    if (this.seg.length === 0) {
+      if (!isSpeech) {
+        this.pre.push(frame)
+        if (this.pre.length > this.o.preRollMs / this.frameMs) this.pre.shift()
+        return null
+      }
+      this.seg = [...this.pre, frame]
+      this.pre = []
+      this.speechFrames = 1
+      this.silentFrames = 0
+      return null
+    }
+    this.seg.push(frame)
+    if (isSpeech) { this.speechFrames++; this.silentFrames = 0 } else this.silentFrames++
+    const isTooLong = this.seg.length * this.frameMs >= this.o.maxMs
+    if (this.silentFrames * this.frameMs < this.o.silenceMs && !isTooLong) return null
+    const isLongEnough = this.speechFrames * this.frameMs >= this.o.minSpeechMs
+    const out = this.seg
+    this.reset()
+    return isLongEnough ? concat(out) : null
+  }
+}
+
+function concat(frames: Float32Array[]): Float32Array {
+  const out = new Float32Array(frames.reduce((n, f) => n + f.length, 0))
+  let at = 0
+  for (const f of frames) { out.set(f, at); at += f.length }
+  return out
+}
