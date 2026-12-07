@@ -83,3 +83,54 @@ test('when the helper stream fails, the session ends and the guard lifts', async
   await isEnded
   expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).deny).toBeUndefined()
 })
+
+for (const listed of ['end_journal_session', 'mcp__talk-back__end_journal_session']) {
+  test(`the end tool saves at tool.call, with no permission check, listed as ${listed}`, async ($, on) => {
+    const files = new Map<string, string>()
+    let checks = 0
+    on('command.register', (_, e) => ({ value: { command: e.name } }))
+    on('tool.register', () => ({ value: { tool: listed } }))
+    on('env.get', () => ({ value: '/home/paul' }))
+    on('session.start', (_, e) => ({ cwd: e.cwd }))
+    on('process.open', () => ({ value: {} }))
+    on('process.read', () => new Promise<never>(() => {}))
+    on('fs.stat', (_, e) => files.has(e.path)
+      ? { value: { kind: 'file', size: 0, mtimeMs: 0, isLink: false } }
+      : { deny: `fs.stat failed: ENOENT` })
+    on('fs.write', (_, e) => { files.set(e.path, e.text); return { value: undefined } })
+    on('fs.rename', (_, e) => { files.set(e.to, files.get(e.from)!); files.delete(e.from); return { value: undefined } })
+    on('tool.check', () => { checks++; return { decision: 'deny' } })
+    on('tool.call', () => ({ result: 'core ran it' }))
+
+    await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+    await $.command.run({ command: 'journal', ...TYPED, args: '' })
+    // The types spell only the mcp__ name; the engine may list it bare.
+    const ran = await $.tool.call({ tool: listed as `mcp__talk-back__${string}`, title: 'Calm', summary: 'You talked.', tags: ['mood/calm'] })
+    expect(checks).toBe(0) // answered ahead of the permission check
+    const path = [...files.keys()][0]!
+    expect(path).toMatch(/^\/home\/paul\/Journal\/\d{4}-\d\d-\d\d \d{4} Calm\.md$/)
+    expect(files.get(path)).toContain('# Calm')
+    expect(ran.result).toBe(`Saved to ${path}. Now say a one-sentence goodbye.`)
+  })
+}
+
+test('a slash command is not written into the entry', async ($, on) => {
+  const files = new Map<string, string>()
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('env.get', () => ({ value: '/home/paul' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('process.open', () => ({ value: {} }))
+  on('process.read', () => new Promise<never>(() => {}))
+  on('fs.stat', () => ({ deny: 'fs.stat failed: ENOENT' }))
+  on('fs.write', (_, e) => { files.set(e.path, e.text); return { value: undefined } })
+  on('prompt.submit', () => ({ text: '' }))
+
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  const typed = { wait: false, origin: { kind: 'composer' } } as const
+  await $.prompt.submit({ ...typed, text: '/journal end', command: { name: 'journal', args: 'end' } })
+  await $.prompt.submit({ ...typed, text: 'Typed words.' })
+  expect([...files.values()].join()).toContain('Typed words.')
+  expect([...files.values()].join()).not.toContain('/journal end')
+})

@@ -7,16 +7,22 @@ let sent: ModToHelper[]
 let submitted: string[]
 let files: Map<string, string>
 let statuses: string[]
+let messages: string[]
+let notices: string[]
+let failWrites: boolean
 let s: JournalSession
 
 beforeEach(() => {
-  sent = []; submitted = []; files = new Map(); statuses = []
+  sent = []; submitted = []; files = new Map(); statuses = []; messages = []; notices = []
+  failWrites = false
   const fx: Effects = {
     send: m => { sent.push(m) },
     submit: t => { submitted.push(t) },
-    write: async (p, c) => { files.set(p, c) },
+    write: async (p, c) => { if (failWrites) throw new Error('disk full'); files.set(p, c) },
     rename: async (a, b) => { files.set(b, files.get(a)!); files.delete(a) },
-    setStatus: st => { statuses.push(st.kind) },
+    exists: async p => files.has(p),
+    notice: t => { notices.push(t) },
+    setStatus: st => { statuses.push(st.kind); if (st.kind === 'error') messages.push(st.message) },
     now: () => new Date(2026, 11, 7, 21, 30),
   }
   s = new JournalSession(fx, '/j')
@@ -43,16 +49,102 @@ test("Claude's answer is saved and spoken, then it listens", async () => {
   expect(statuses.at(-1)).toBe('listening')
 })
 
-test('statements keep listening; a question sends everything heard', async () => {
+// Ready, greeted, and listening.
+async function listening() {
   await s.onHelper({ type: 'ready' })
+  await s.onAnswer('Hi.')
+  await s.onHelper({ type: 'spoke' })
+  sent = []
+}
+
+test('statements keep listening; a question sends everything heard, once', async () => {
+  await listening()
   await s.onHelper({ type: 'segment', text: 'I had a rough day.' })
   expect(submitted).toEqual([OPENING_PROMPT])
-  expect(sent.at(-1)).toEqual({ type: 'listen' })
+  expect(sent).toEqual([]) // the helper never stopped listening
+  expect(files.get(OPEN)).toContain('**You:** I had a rough day.') // written as it is said
   await s.onHelper({ type: 'segment', text: 'What do you think?' })
   expect(submitted.at(-1)).toBe('I had a rough day. What do you think?')
+  expect(sent).toEqual([{ type: 'pause' }])
   expect(statuses.at(-1)).toBe('thinking')
-  await s.onPrompt('I had a rough day. What do you think?')
-  expect(files.get(OPEN)).toContain('**You:** I had a rough day. What do you think?')
+  await s.onPrompt('I had a rough day. What do you think?') // the engine echoes it
+  expect(files.get(OPEN)!.split('I had a rough day. What do you think?').length).toBe(2)
+})
+
+test('words heard while Claude thinks are recorded, not sent', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: 'Any thoughts?' })
+  await s.onHelper({ type: 'segment', text: 'Oh, and what else?' }) // before pause landed
+  expect(submitted.at(-1)).toBe('Any thoughts?')
+  expect(submitted.length).toBe(2)
+  expect(files.get(OPEN)).toContain('**You:** Oh, and what else?')
+})
+
+test('a typed prompt is recorded as before', async () => {
+  await listening()
+  await s.onPrompt('Typed words.')
+  expect(files.get(OPEN)).toContain('**You:** Typed words.')
+})
+
+test('an empty or aborted answer goes back to listening', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: 'What now?' })
+  await s.onAnswer('')
+  expect(sent.at(-1)).toEqual({ type: 'listen' })
+  expect(statuses.at(-1)).toBe('listening')
+  await s.onHelper({ type: 'segment', text: 'What now?' })
+  await s.onAnswer('Half an ans', true)
+  expect(sent.at(-1)).toEqual({ type: 'listen' })
+  expect(files.get(OPEN)).not.toContain('Half an ans')
+})
+
+test('an empty answer after the end tool ends the session', async () => {
+  await listening()
+  await s.saveHeader({ title: 'Done', summary: '', tags: [] })
+  await s.onAnswer('')
+  expect(sent.at(-1)).toEqual({ type: 'exit' })
+  expect(s.isActive).toBe(false)
+})
+
+test('a failed write still speaks the answer', async () => {
+  await s.onHelper({ type: 'ready' })
+  failWrites = true
+  await s.onAnswer('Hello.')
+  expect(sent.at(-1)).toEqual({ type: 'speak', text: 'Hello.' })
+  expect(notices[0]).toContain('disk full')
+})
+
+test('words not yet sent are in the entry when End & save runs', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: 'I felt calm today.' })
+  await s.finish({ title: 'Calm', summary: '', tags: [] })
+  expect(files.get('/j/2026-12-07 2130 Calm.md')).toContain('**You:** I felt calm today.')
+})
+
+test('words not yet sent are in the entry when the helper dies', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: 'I felt calm today.' })
+  await s.onHelperExit()
+  expect(files.get(OPEN)).toContain('**You:** I felt calm today.')
+})
+
+test('an entry never overwrites another of the same minute', async () => {
+  files.set(OPEN, 'older')
+  files.set('/j/2026-12-07 2130 Calm.md', 'older too')
+  await listening()
+  expect(files.get(OPEN)).toBe('older')
+  expect(files.get('/j/2026-12-07 2130 (2).md')).toContain('Hi.')
+  await s.saveHeader({ title: 'Calm', summary: '', tags: [] })
+  expect(files.get('/j/2026-12-07 2130 Calm.md')).toBe('older too')
+  expect(files.get('/j/2026-12-07 2130 Calm (2).md')).toContain('# Calm')
+  expect(files.has('/j/2026-12-07 2130 (2).md')).toBe(false)
+})
+
+test('End & save before anything was said writes nothing', async () => {
+  await s.finish({ title: 'Empty', summary: '', tags: [] })
+  expect(files.size).toBe(0)
+  expect(sent.at(-1)).toEqual({ type: 'exit' })
+  expect(s.isActive).toBe(false)
 })
 
 test('an interruption goes straight back to listening', async () => {
@@ -96,7 +188,20 @@ test('a helper that dies leaves the transcript and shows the error', async () =>
 })
 
 test('a helper error is shown without ending the session', async () => {
-  await s.onHelper({ type: 'error', message: 'Kokoro failed' })
-  expect(statuses.at(-1)).toBe('error')
+  await listening()
+  await s.onHelper({ type: 'error', message: "Didn't catch that" })
+  expect(notices).toEqual(["Didn't catch that"])
+  expect(statuses.at(-1)).toBe('listening')
   expect(s.isActive).toBe(true)
+  await s.onHelper({ type: 'segment', text: 'Hello.' })
+  await s.onHelperExit()
+  expect(messages.at(-1)).toBe('The voice helper stopped. The entry so far is saved.')
+})
+
+test('a start-up error shows in the status and names the exit, with no entry', async () => {
+  await s.onHelper({ type: 'error', message: 'Parakeet did not start.' })
+  expect(statuses.at(-1)).toBe('error')
+  await s.onHelperExit()
+  expect(messages.at(-1)).toBe('Parakeet did not start.')
+  expect(files.size).toBe(0)
 })

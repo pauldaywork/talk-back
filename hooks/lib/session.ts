@@ -9,6 +9,8 @@ export type Effects = {
   submit(text: string): void
   write(path: string, content: string): Promise<void>
   rename(from: string, to: string): Promise<void>
+  exists(path: string): Promise<boolean>
+  notice(text: string): void
   setStatus(status: JournalStatus): void
   now(): Date
 }
@@ -19,9 +21,13 @@ export class JournalSession {
   private path = ''
   private header: Header | undefined
   private turns: Turn[] = []
-  private heard: string[] = []
+  private heard: string[] = [] // spoken, not yet sent to Claude
+  private live: Turn | undefined // the `you` turn the next segment extends
+  private submitted: string | undefined // sent by voice, already in the entry
+  private isReady = false
+  private isReplying = false // Claude thinks or speaks: segments are only recorded
   private isEnding = false
-  private lastError: string | undefined
+  private lastError: string | undefined // the helper's last word, if an error
 
   constructor(private fx: Effects, private journalDir: string) {}
 
@@ -31,43 +37,55 @@ export class JournalSession {
     this.header = undefined
     this.turns = []
     this.heard = []
+    this.live = undefined
+    this.submitted = undefined
+    this.isReady = false
+    this.isReplying = false
     this.lastError = undefined
     this.startedAt = this.fx.now()
-    this.path = `${this.journalDir}/${entryFileName(this.startedAt)}`
+    this.path = '' // chosen at the first save, clear of other entries
     this.fx.setStatus({ kind: 'starting' })
   }
 
   async onHelper(msg: HelperToMod): Promise<void> {
     if (!this.isActive) return
+    // An error the helper's exit follows explains it; any later message clears it.
+    this.lastError = msg.type === 'error' ? msg.message : undefined
     switch (msg.type) {
       case 'ready':
+        this.isReady = true
+        this.isReplying = true
         this.fx.setStatus({ kind: 'thinking' })
         this.fx.submit(OPENING_PROMPT)
         return
       case 'status':
         return
-      case 'segment':
-        this.heard.push(msg.text.trim())
-        if (shouldReply(this.heard.join(' '))) {
-          this.fx.setStatus({ kind: 'thinking' })
-          this.fx.submit(this.heard.join(' '))
+      case 'segment': {
+        const text = msg.text.trim()
+        this.heard.push(text)
+        if (this.live) this.live.text += ` ${text}`
+        else this.turns.push(this.live = { who: 'you', text })
+        if (!this.isReplying && shouldReply(this.heard.join(' '))) {
+          this.submitted = this.heard.join(' ')
           this.heard = []
-        } else {
-          this.fx.send({ type: 'listen' })
+          this.live = undefined
+          this.isReplying = true
+          this.fx.send({ type: 'pause' })
+          this.fx.setStatus({ kind: 'thinking' })
+          this.fx.submit(this.submitted)
         }
-        return
+        return this.record()
+      }
       case 'speaking':
         this.fx.setStatus({ kind: 'speaking' })
         return
       case 'spoke':
       case 'interrupted':
-        if (this.isEnding) return this.close()
-        this.fx.send({ type: 'listen' })
-        this.fx.setStatus({ kind: 'listening' })
-        return
+        return this.isEnding ? this.close() : this.listen()
       case 'error':
-        this.lastError = msg.message
-        this.fx.setStatus({ kind: 'error', message: msg.message })
+        // Before ready it is why the helper could not start; after, one miss.
+        if (this.isReady) this.fx.notice(msg.message)
+        else this.fx.setStatus({ kind: 'error', message: msg.message })
         return
     }
   }
@@ -75,37 +93,44 @@ export class JournalSession {
   async onHelperExit(): Promise<void> {
     if (!this.isActive) return
     this.isActive = false
-    this.fx.setStatus({
-      kind: 'error',
-      message: `${this.lastError ?? 'The voice helper stopped.'} The entry so far is saved.`,
-    })
+    const why = this.lastError ?? 'The voice helper stopped.'
+    this.fx.setStatus({ kind: 'error', message: this.path ? `${why} The entry so far is saved.` : why })
   }
 
   async onPrompt(text: string): Promise<void> {
     if (!this.isActive || text === OPENING_PROMPT) return
+    if (text === this.submitted) { this.submitted = undefined; return } // recorded as heard
     this.turns.push({ who: 'you', text })
+    this.live = undefined
     await this.save()
   }
 
-  async onAnswer(text: string): Promise<void> {
-    if (!this.isActive || !text.trim()) return
+  // Every main-loop turn ends here, spoken or not, so the session never strands.
+  async onAnswer(text: string, isAborted = false): Promise<void> {
+    if (!this.isActive) return
+    if (isAborted || !text.trim()) return this.isEnding ? this.close() : this.listen()
     this.turns.push({ who: 'claude', text })
-    await this.save()
+    this.live = undefined
     this.fx.send({ type: 'speak', text })
+    await this.record()
   }
 
   async saveHeader(header: Header): Promise<string> {
-    const next = `${this.journalDir}/${entryFileName(this.startedAt, header.title)}`
     this.header = header
     await this.save()
-    if (next !== this.path) await this.fx.rename(this.path, next)
-    this.path = next
+    const name = entryFileName(this.startedAt, header.title)
+    const titled = `${this.journalDir}/${name}`
+    if (name !== entryFileName(this.startedAt) && titled !== this.path) {
+      const next = await this.freePath(titled)
+      await this.fx.rename(this.path, next)
+      this.path = next
+    }
     this.isEnding = true
-    return next
+    return this.path
   }
 
   async finish(header: Header): Promise<void> {
-    await this.saveHeader(header)
+    if (this.turns.length > 0) await this.saveHeader(header) // nothing said: no entry
     await this.close()
   }
 
@@ -123,7 +148,27 @@ export class JournalSession {
     this.fx.setStatus({ kind: 'idle' })
   }
 
-  private save(): Promise<void> {
-    return this.fx.write(this.path, renderEntry(this.startedAt, this.turns, this.header))
+  private listen(): void {
+    this.isReplying = false
+    this.fx.send({ type: 'listen' })
+    this.fx.setStatus({ kind: 'listening' })
+  }
+
+  // Entries are named to the minute: never write over another one.
+  private async freePath(path: string): Promise<string> {
+    const stem = path.slice(0, -'.md'.length)
+    let free = path
+    for (let n = 2; await this.fx.exists(free); n++) free = `${stem} (${n}).md`
+    return free
+  }
+
+  private async save(): Promise<void> {
+    this.path ||= await this.freePath(`${this.journalDir}/${entryFileName(this.startedAt)}`)
+    await this.fx.write(this.path, renderEntry(this.startedAt, this.turns, this.header))
+  }
+
+  // A failed write is shown, and the conversation goes on.
+  private record(): Promise<void> {
+    return this.save().catch(err => this.fx.notice(`Couldn't save the entry: ${String(err)}`))
   }
 }

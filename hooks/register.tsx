@@ -18,6 +18,7 @@ let session: JournalSession | undefined
 let token: Child | undefined // the helper, held open on both pipes
 let journalDir = ''
 let cwd = ''
+let endTool = '' // the end tool's name as the engine listed it
 
 // The controller writes the entry on most calls: run them one at a time, in
 // order, so a late write can't recreate a file saveHeader just renamed.
@@ -36,6 +37,11 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
     submit: text => { void $.prompt.submit({ text, asUser: true }) },
     write: (path, content) => $.fs.write(path, content),
     rename: (from, to) => $.fs.rename(from, to),
+    exists: path => $.fs.stat(path).then(
+      () => true,
+      err => { if (/ENOENT$/.test(String(err))) return false; throw err },
+    ),
+    notice: text => $.ui.toast(text),
     setStatus: st => { void update($, status, () => st) },
     now: () => new Date(),
   }, journalDir)
@@ -98,7 +104,7 @@ export const register: Register = on => {
       name: 'journal', description: 'Start a spoken journal session (/journal end saves and stops)',
       argumentHint: '[end]',
     })
-    await $.tool.register({
+    endTool = (await $.tool.register({
       name: END_TOOL,
       description: 'Save and end the voice journal session. Call only after Paul agrees to save.',
       isDeferred: false,
@@ -111,7 +117,7 @@ export const register: Register = on => {
         },
         required: ['title', 'summary', 'tags'],
       },
-    })
+    })).tool
     return started
   })
 
@@ -138,26 +144,27 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     const s = session
-    if (s) await inOrder(() => s.onPrompt(e.text))
+    if (s && !e.command) await inOrder(() => s.onPrompt(e.text)) // a slash command isn't journal text
     return next(e)
   })
 
-  on('tool.call', ($, e, next) => {
+  on('tool.call', async ($, e, next) => {
+    // The end tool is served here, ahead of the permission check: no prompt mid-session.
+    if (e.tool === endTool) {
+      const s = session
+      if (!s?.isActive) return { deny: 'No journal session is running.' }
+      const path = await inOrder(() => s.saveHeader(parseHeader(JSON.stringify(e))))
+      return { result: `Saved to ${path}. Now say a one-sentence goodbye.` }
+    }
     if (!session?.isActive || isAllowedTool(e.tool, e, journalDir, cwd)) return next(e)
     return { deny: 'During a journal session Claude can only read ~/Journal.' }
   }).catch(($, e, next) => (next.called ? next(e) : { deny: 'talk-back: its guard failed.' }))
 
-  on('tool.run', { tool: `mcp__talk-back__${END_TOOL}` }, async ($, e) => {
-    const s = session
-    if (!s?.isActive) return { deny: 'No journal session is running.' }
-    const path = await inOrder(() => s.saveHeader(parseHeader(JSON.stringify(e))))
-    return { result: { path }, content: [{ type: 'text', text: `Saved to ${path}. Now say a one-sentence goodbye.` }] }
-  })
-
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
     const s = session
-    if (s && !e.agentId && !e.isAborted) await inOrder(() => s.onAnswer(e.answer))
+    // Every main-loop turn, answered or not, so the session never sticks at Thinking.
+    if (s?.isActive && !e.agentId) await inOrder(() => s.onAnswer(e.answer, e.isAborted))
     return done
   })
 
