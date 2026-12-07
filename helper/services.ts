@@ -25,7 +25,7 @@ export const parakeetService = (c: Config): Service => ({
   name: 'parakeet',
   healthUrl: `${origin(c.parakeetUrl)}/health`,
   isHealthy: b => (b as { status?: string })?.status === 'ok',
-  runArgs: ['--gpus', 'all', '-p', '127.0.0.1:5092:5092', 'ghcr.io/achetronic/parakeet:0.12.0-cuda'],
+  runArgs: ['--gpus', 'all', '-p', '127.0.0.1:5092:5092', '-e', 'PARAKEET_WORKERS=1', 'ghcr.io/achetronic/parakeet:0.12.0-cuda'],
 })
 
 async function healthy(s: Service, d: Deps): Promise<boolean> {
