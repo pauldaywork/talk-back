@@ -41,10 +41,8 @@ async function heardSegment(audio: Float32Array) {
   try {
     const text = await transcribe(audio, config)
     if (text) emit({ type: 'segment', text })
-    else mode = 'listening' // nothing intelligible: keep listening
   } catch (error) {
     emit({ type: 'error', message: `Didn't catch that: ${(error as Error).message}` })
-    mode = 'listening'
   }
 }
 
@@ -59,7 +57,7 @@ async function runMic() {
     const p = await vad.probability(frame)
     if (mode === 'listening') {
       const audio = listen.push(frame, p)
-      if (audio) { mode = 'paused'; void heardSegment(audio) }
+      if (audio) void heardSegment(audio) // keeps listening: the mod pauses on submit
     } else if (mode === 'speaking') {
       const audio = watch.push(frame, p)
       if (audio) void heardWhileSpeaking(audio)
@@ -89,12 +87,21 @@ function quit(): never {
   process.exit(0)
 }
 
-void runMic()
+// Without a mic the session can't go on: say so and end.
+runMic().then(
+  () => { throw new Error('the recorder exited') },
+).catch(error => {
+  if (mic.signal.aborted) return // quit() stopped it
+  emit({ type: 'error', message: `The microphone stopped: ${(error as Error).message}` })
+  speaker.stop()
+  process.exit(1)
+})
 emit({ type: 'ready' })
 
 for await (const line of console) {
   const cmd = parseModLine(line)
   if (cmd?.type === 'listen') { listen.reset(); vad.reset(); mode = 'listening' }
+  else if (cmd?.type === 'pause') { if (mode === 'listening') mode = 'paused' } // never cut the stop check
   else if (cmd?.type === 'speak') void say(cmd.text)
   else if (cmd?.type === 'stop') speaker.stop()
   else if (cmd?.type === 'exit') quit()

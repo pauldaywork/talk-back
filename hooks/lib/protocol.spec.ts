@@ -13,4 +13,5 @@ test('junk and unknown types parse to null', () => {
   expect(parseHelperLine('{"type":"nope"}')).toBeNull()
   expect(parseModLine('{"type":"speak"}')).toBeNull() // speak needs text
   expect(parseModLine('{"type":"listen"}')).toEqual({ type: 'listen' })
+  expect(parseModLine('{"type":"pause"}')).toEqual({ type: 'pause' })
 })

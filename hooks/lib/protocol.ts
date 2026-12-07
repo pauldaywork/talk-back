@@ -10,6 +10,7 @@ export type HelperToMod =
 
 export type ModToHelper =
   | { type: 'listen' }
+  | { type: 'pause' }
   | { type: 'speak'; text: string }
   | { type: 'stop' }
   | { type: 'exit' }
@@ -45,7 +46,7 @@ export function parseHelperLine(line: string): HelperToMod | null {
 export function parseModLine(line: string): ModToHelper | null {
   const v = parse(line)
   switch (v?.type) {
-    case 'listen': case 'stop': case 'exit':
+    case 'listen': case 'pause': case 'stop': case 'exit':
       return { type: v.type }
     case 'speak':
       return hasText(v) ? { type: 'speak', text: v.text as string } : null
