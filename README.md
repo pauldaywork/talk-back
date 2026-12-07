@@ -52,7 +52,10 @@ Talk as long as you like. Claude replies after you pause for 2 seconds, but
 only when your last sentence is a question, or contains a request such as
 "what do you think", "any thoughts", "tell me", "help me" or "can you". After
 a plain statement it keeps listening and adds your next words to the same
-turn. The band shows `Thinking…`, then `Speaking`.
+turn. When Claude has just asked you something, a short answer of three
+words or fewer ("Yes.", "No thanks.", "Go ahead.") is sent after the pause
+too; a longer answer waits for your question as usual. The band shows
+`Thinking…`, then `Speaking`.
 
 To interrupt, say "stop" while Claude speaks, or press the band's Stop
 button. Claude stops and listens again.

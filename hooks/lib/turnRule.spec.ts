@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { shouldReply } from './turnRule.ts'
+import { asksQuestion, shouldReply } from './turnRule.ts'
 
 test.each([
   ['What do you think?', true],
@@ -14,4 +14,26 @@ test.each([
   ['   ', false],
 ])('%p → %p', (heard, expected) => {
   expect(shouldReply(heard)).toBe(expected)
+})
+
+test.each([
+  ['Yes.', true],
+  ['No thanks.', true],
+  ['Yes, go ahead.', true],
+  ['Today was a long day.', false], // a longer answer still waits for Paul's question
+  ['Well, I suppose so, yes.', false],
+  ['Today was long. What do you think?', true], // the usual rule still applies
+])('answering Claude: %p → %p', (heard, expected) => {
+  expect(shouldReply(heard, true)).toBe(expected)
+})
+
+test.each([
+  ['Shall I save this?', true],
+  ['That sounds hard. How did it feel?', true],
+  ['Ask yourself "why?"', true],
+  ['Hello. What is on your mind?  ', true],
+  ['That makes sense.', false],
+  ['Is it? I think so.', false],
+])('asksQuestion(%p) → %p', (text, expected) => {
+  expect(asksQuestion(text)).toBe(expected)
 })

@@ -2,7 +2,7 @@ import type { JournalStatus } from './status.ts'
 import type { HelperToMod, ModToHelper } from './protocol.ts'
 import { OPENING_PROMPT } from './prompts.ts'
 import { type Header, type Turn, entryFileName, renderEntry } from './transcript.ts'
-import { shouldReply } from './turnRule.ts'
+import { asksQuestion, shouldReply } from './turnRule.ts'
 
 export type Effects = {
   send(msg: ModToHelper): void
@@ -28,6 +28,7 @@ export class JournalSession {
   private isReplying = false // Claude thinks or speaks: segments are only recorded
   private isEnding = false
   private lastError: string | undefined // the helper's last word, if an error
+  private isAnsweringClaude = false // Claude's last reply ended with a question
 
   constructor(private fx: Effects, private journalDir: string) {}
 
@@ -42,6 +43,7 @@ export class JournalSession {
     this.isReady = false
     this.isReplying = false
     this.lastError = undefined
+    this.isAnsweringClaude = false
     this.startedAt = this.fx.now()
     this.path = '' // chosen at the first save, clear of other entries
     this.fx.setStatus({ kind: 'starting' })
@@ -65,11 +67,12 @@ export class JournalSession {
         this.heard.push(text)
         if (this.live) this.live.text += ` ${text}`
         else this.turns.push(this.live = { who: 'you', text })
-        if (!this.isReplying && shouldReply(this.heard.join(' '))) {
+        if (!this.isReplying && shouldReply(this.heard.join(' '), this.isAnsweringClaude)) {
           this.submitted = this.heard.join(' ')
           this.heard = []
           this.live = undefined
           this.isReplying = true
+          this.isAnsweringClaude = false
           this.fx.send({ type: 'pause' })
           this.fx.setStatus({ kind: 'thinking' })
           this.fx.submit(this.submitted)
@@ -111,6 +114,7 @@ export class JournalSession {
     if (isAborted || !text.trim()) return this.isEnding ? this.close() : this.listen()
     this.turns.push({ who: 'claude', text })
     this.live = undefined
+    this.isAnsweringClaude = asksQuestion(text)
     this.fx.send({ type: 'speak', text })
     await this.record()
   }

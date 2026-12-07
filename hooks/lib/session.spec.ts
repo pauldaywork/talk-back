@@ -71,6 +71,28 @@ test('statements keep listening; a question sends everything heard, once', async
   expect(files.get(OPEN)!.split('I had a rough day. What do you think?').length).toBe(2)
 })
 
+test("a short answer to Claude's question is sent after the pause", async () => {
+  await listening()
+  await s.onAnswer('Shall I save this?')
+  await s.onHelper({ type: 'spoke' })
+  await s.onHelper({ type: 'segment', text: 'Yes.' })
+  expect(submitted.at(-1)).toBe('Yes.')
+})
+
+test("a longer answer to Claude's question still waits for Paul's question", async () => {
+  await listening()
+  await s.onAnswer('What is on your mind tonight?')
+  await s.onHelper({ type: 'spoke' })
+  await s.onHelper({ type: 'segment', text: 'Today was a long day.' })
+  expect(submitted).toEqual([OPENING_PROMPT])
+})
+
+test("a short reply counts only straight after Claude's question", async () => {
+  await listening() // Claude said "Hi.", no question
+  await s.onHelper({ type: 'segment', text: 'Yes.' })
+  expect(submitted).toEqual([OPENING_PROMPT])
+})
+
 test('words heard while Claude thinks are recorded, not sent', async () => {
   await listening()
   await s.onHelper({ type: 'segment', text: 'Any thoughts?' })

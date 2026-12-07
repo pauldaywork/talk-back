@@ -22,8 +22,16 @@ const silence = (seconds: number) => new Int16Array(16000 * seconds)
 
 // The listening path end to end, with a file standing in for the mic: the
 // real helper (Silero, the 2 s pause, Parakeet) feeding the real session.
-test.if(live)('a statement waits; the question after a pause is sent with it', async () => {
-  const pcm = [silence(1), await say('Today was a long day.'), silence(2.5), await say('What do you think?'), silence(1)]
+// Claude's replies are scripted and not played, so the helper goes straight
+// back to listening after each one.
+test.if(live)('statements wait for a question, and a short answer to Claude is sent', async () => {
+  const pcm = [
+    silence(1), await say('Today was a long day.'), // after Claude's greeting question: still waits
+    silence(2.5), await say('What do you think?'), // Paul's question: sent with the statement
+    silence(3), await say('Yes.'), // after "Shall I save this?": sent
+    silence(3),
+  ]
+  const seconds = pcm.reduce((n, p) => n + p.length, 0) / 16000
   const file = `${tmpdir()}/talkback-mic-${process.pid}.pcm`
   await Bun.write(file, new Uint8Array(Int16Array.from(pcm.flatMap(p => [...p])).buffer))
 
@@ -32,12 +40,22 @@ test.if(live)('a statement waits; the question after a pause is sent with it', a
   const p = Bun.spawn(['bun', `${import.meta.dir}/main.ts`], {
     stdin: 'pipe', stdout: 'pipe', env: { ...process.env, TALKBACK_MIC_PCM: file },
   })
-  const session = new JournalSession({
-    send: msg => { p.stdin.write(JSON.stringify(msg) + '\n') },
-    submit: text => { submitted.push(text) },
+  const replies = ['Hi Paul. What is on your mind tonight?', 'That sounds tiring. Shall I save this?']
+  const session: JournalSession = new JournalSession({
+    // A scripted reply is "spoken" at once instead of played.
+    send: msg => {
+      if (msg.type === 'speak') setTimeout(() => void session.onHelper({ type: 'spoke' }), 0)
+      else p.stdin.write(JSON.stringify(msg) + '\n')
+    },
+    submit: text => {
+      submitted.push(text)
+      const reply = replies.shift()
+      if (reply) setTimeout(() => void session.onAnswer(reply), 0)
+    },
     write: async () => {}, rename: async () => {}, exists: async () => false,
     notice: () => {}, setStatus: () => {}, now: () => new Date(),
   }, '/tmp/talkback-test')
+  const deadline = setTimeout(() => p.kill(), (seconds + 15) * 1000) // a missed submit fails, not hangs
 
   try {
     session.start()
@@ -50,17 +68,16 @@ test.if(live)('a statement waits; the question after a pause is sent with it', a
         if (!msg) continue
         if (msg.type === 'segment') segments.push(msg.text)
         await session.onHelper(msg)
-        // Claude would answer the greeting here; go straight to listening.
-        if (msg.type === 'ready') await session.onHelper({ type: 'spoke' })
       }
-      if (submitted.length === 2) break // the first reply after the greeting ends the test
+      if (submitted.length === 3) break
     }
   } finally {
+    clearTimeout(deadline)
     p.stdin.write('{"type":"exit"}\n')
     await p.exited
     await Bun.file(file).delete()
   }
 
-  expect(segments.map(s => s.toLowerCase())).toEqual(['today was a long day.', 'what do you think?'])
-  expect(submitted).toEqual([OPENING_PROMPT, `${segments[0]} ${segments[1]}`])
+  expect(segments.map(s => s.toLowerCase())).toEqual(['today was a long day.', 'what do you think?', 'yes.'])
+  expect(submitted).toEqual([OPENING_PROMPT, `${segments[0]} ${segments[1]}`, segments[2]])
 }, 120_000)
