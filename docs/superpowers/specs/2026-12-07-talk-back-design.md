@@ -108,7 +108,7 @@ stdout, commands on stdin.
 ```
 helper → mod: ready | status{text} | segment{text} | speaking | spoke
               | interrupted | error{message}
-mod → helper: listen | speak{text} | stop | exit
+mod → helper: listen | pause | speak{text} | stop | exit
 ```
 
 ### Transcript file
