@@ -20,3 +20,15 @@ test.each([
 ])('%s %o in %s → %p', (tool, input, cwd, expected) => {
   expect(isAllowedTool(tool, input, J, cwd)).toBe(expected)
 })
+
+test.each([
+  ['Glob', { pattern: '../.ssh/*', path: '/home/paul/Journal' }, J, false],
+  ['Glob', { pattern: '/etc/*', path: '/home/paul/Journal' }, J, false],
+  ['Glob', { pattern: '~/x', path: '/home/paul/Journal' }, J, false],
+  ['Glob', { pattern: '**/*.md', path: '/home/paul/Journal' }, J, true],
+  ['Grep', { pattern: 'move', glob: '../*' }, J, false],
+  ['Grep', { pattern: 'move', glob: '*.md' }, J, true],
+  ['mcp__other__end_journal_session', {}, J, false],
+])('guards patterns and tool names: %s %o → %p', (tool, input, cwd, expected) => {
+  expect(isAllowedTool(tool, input, J, cwd)).toBe(expected)
+})
