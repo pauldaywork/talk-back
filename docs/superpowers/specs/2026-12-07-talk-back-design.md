@@ -21,12 +21,13 @@ entry in `~/Journal`. It is for reflection only: nothing about work or code.
 4. Claude answers as a conversation partner: opinions, ideas and advice when
    asked, in short spoken sentences with no markdown. Kokoro speaks the
    answer.
-5. While Claude speaks, saying "stop" (or pressing Space, see open
-   questions) cuts it off and it listens again.
+5. While Claude speaks, saying "stop" (or pressing the Stop button above
+   the prompt) cuts it off and it listens again.
 6. When the audio ends, it listens again, and the loop repeats.
 7. Paul ends the session naturally ("okay, I'm done, goodnight"). Claude
    asks "Shall I save this?"; on yes it saves the entry, says goodbye, and
-   stops listening. Esc also ends the session and saves.
+   stops listening. The End & save button above the prompt, or `/journal end`,
+   also ends the session and saves.
 
 A line above the prompt shows the state throughout: `Starting voice
 services…`, `🎙 Listening`, `Thinking…`, `🔊 Speaking`.
@@ -35,7 +36,7 @@ services…`, `🎙 Listening`, `Thinking…`, `🔊 Speaking`.
 
 | Topic | Decision |
 | --- | --- |
-| Speech to text | NVIDIA Parakeet TDT 0.6B v3, local, in Docker on the GPU, OpenAI-compatible `/v1/audio/transcriptions`. Whisper ruled out. |
+| Speech to text | NVIDIA Parakeet TDT 0.6B v3, local, in Docker on the GPU, through the prebuilt `ghcr.io/achetronic/parakeet:0.12.0-cuda` image (OpenAI-compatible `/v1/audio/transcriptions` on port 5092, about 2.5 GB of VRAM). Whisper ruled out. |
 | End of speech | Silero VAD (official ONNX model) run with `onnxruntime-node` in the helper, on the CPU. Silence of 2 s ends a segment. |
 | Text to speech | The Kokoro-FastAPI server herdr-speak uses, `http://127.0.0.1:8880/v1`, voice and speed from `~/.pi/speak.json` (`af_bella`, 1.0). |
 | Services | Started like herdr-speak: probe `/health`, `docker start <name>`, else `docker run`, then wait until healthy. |
@@ -72,11 +73,13 @@ A Claude Code mod that runs the conversation. It never touches audio.
 - **Ending.** The mod registers an `end_journal_session` tool with
   `$.tool`, taking `{ title, summary, tags }`. The system prompt tells Claude
   to confirm with Paul first and call it only after Paul agrees. The tool
-  call writes the header, renames the file to include the title, tells the
-  helper to speak the goodbye and exit, and clears the session. Esc (turn
-  abort with no turn running, or a band button) does the same, with the
-  header produced by one `$.model` call over the transcript.
-- **Status band.** A `ui.render` hook on `AbovePrompt` shows the state.
+  call writes the header and renames the file to include the title; Claude's
+  goodbye that follows is spoken, then the helper exits and the session
+  clears. The End & save button or `/journal end` does the same at once,
+  with the header produced by one `$.model` call over the transcript.
+- **Status band.** A `ui.render` hook on `AbovePrompt` shows the state, with
+  Stop and End & save buttons. (A mod cannot bind Space while the prompt box
+  has focus, so the buttons replace the Space and Esc keys.)
 
 ### The helper (`helper/`)
 
@@ -152,17 +155,17 @@ Two or three sentences of summary.
   file.
 - A manual end-to-end session with real audio.
 
-## Open questions to settle while planning
+## Settled while planning
 
-- **Space to interrupt.** Whether a mod can bind a key while the prompt box
-  has focus. If not, interrupting is by "stop" only, plus a band button.
-- **Parakeet container.** Whether `groxaxo/parakeet-tdt-0.6b-v3-fastapi-openai`
-  publishes an image or must be built, and whether Kokoro and Parakeet fit
-  together in the RTX 4070's 8 GB.
-- **Mod messaging.** How the mod writes to the helper's stdin (the
-  `$.process` children API) and renames a file (`$.fs`).
-- **Installing.** How the mod is loaded in `~/Journal` sessions: a local
-  marketplace install from this repository, or `--plugin-dir`.
+- **Space and Esc:** a band Button's `hotkey` never fires from the prompt
+  box, and a space is refused, so Stop and End & save are band buttons and
+  `/journal end`.
+- **Parakeet:** `ghcr.io/achetronic/parakeet:0.12.0-cuda`, prebuilt, health
+  at `/health` → `{"status":"ok"}`. groxaxo's server has no published image.
+- **Mod messaging:** `$.process.open` / `send` / `read` hold the helper on
+  both pipes; `$.fs.write` writes the whole file and `$.fs.rename` renames.
+- **Installing:** the repository is the plugin; it is added as a local
+  marketplace and installed, so edits are read from the folder.
 
 ## Out of scope
 
