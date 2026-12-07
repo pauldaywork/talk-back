@@ -58,3 +58,28 @@ test('while a session runs, Claude may only read ~/Journal', async ($, on) => {
   expect((await $.tool.call({ tool: 'Read', file_path: '/home/paul/.ssh/id_ed25519' })).deny).toBeDefined()
   expect((await $.tool.call({ tool: 'Read', file_path: '/home/paul/Journal/a.md' })).deny).toBeUndefined()
 })
+
+test('when the helper stream fails, the session ends and the guard lifts', async ($, on) => {
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('env.get', () => ({ value: '/home/paul' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  let fail = (_: Error) => {}
+  on('process.open', () => ({ value: {} }))
+  on('process.read', () => new Promise<never>((_, reject) => { fail = reject }))
+  on('tool.call', () => ({ result: {} }))
+  let ended = () => {}
+  const isEnded = new Promise<void>(resolve => { ended = resolve })
+  on('state.set', (_, e, next) => {
+    if (JSON.stringify(e).includes('helper stopped')) ended() // onHelperExit's status
+    return next(e)
+  })
+
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).deny).toBeDefined()
+
+  fail(new Error('stream lost'))
+  await isEnded
+  expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).deny).toBeUndefined()
+})

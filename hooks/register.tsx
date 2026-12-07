@@ -28,7 +28,8 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
   return done
 }
 
-async function startSession($: EngineInterface) {
+// Answers why the helper did not start, or nothing once it runs.
+async function startSession($: EngineInterface): Promise<string | undefined> {
   const s = new JournalSession({
     send: msg => { if (token) void $.process.send({ token, text: encodeLine(msg) }) },
     // asUser: the words are Paul's, not a message framed as the plugin's.
@@ -44,27 +45,37 @@ async function startSession($: EngineInterface) {
   try {
     opened = await $.process.open({ argv: ['bun', `${$.plugin.root}/helper/main.ts`], cwd: $.plugin.root })
   } catch (err) {
+    const message = `The voice helper did not start: ${String(err)}.`
     await inOrder(async () => {
-      await s.onHelper({ type: 'error', message: `The voice helper did not start: ${String(err)}.` })
+      await s.onHelper({ type: 'error', message })
       await s.onHelperExit()
     })
-    return
+    return message
   }
   token = opened.token
   void (async () => {
     let rest = ''
-    for (;;) {
-      const piece = await $.process.read({ token: opened.token })
-      if ('exit' in piece) { token = undefined; await inOrder(() => s.onHelperExit()); return }
-      if (!('text' in piece)) continue
-      if (piece.stream !== 'stdout') { $.ui.log(piece.text, { to: 'debug' }); continue }
-      rest += piece.text
-      const lines = rest.split('\n')
-      rest = lines.pop()!
-      for (const line of lines) {
-        const msg = parseHelperLine(line)
-        if (msg) await inOrder(() => s.onHelper(msg))
+    try {
+      for (;;) {
+        const piece = await $.process.read({ token: opened.token })
+        if ('exit' in piece) return
+        if (!('text' in piece)) continue
+        if (piece.stream !== 'stdout') { $.ui.log(piece.text, { to: 'debug' }); continue }
+        rest += piece.text
+        const lines = rest.split('\n')
+        rest = lines.pop()!
+        for (const line of lines) {
+          const msg = parseHelperLine(line)
+          // One failed write is logged; the conversation goes on.
+          if (msg) await inOrder(() => s.onHelper(msg)).catch(err => $.ui.log(`talk-back: ${String(err)}`, { to: 'debug' }))
+        }
       }
+    } catch (err) {
+      $.ui.log(`talk-back: the helper stream failed: ${String(err)}`, { to: 'debug' })
+    } finally {
+      // However the stream ends, the session ends with it, so the guard lifts.
+      token = undefined
+      await inOrder(() => s.onHelperExit()).catch(() => undefined)
     }
   })()
 }
@@ -107,11 +118,13 @@ export const register: Register = on => {
   on('command.run', { command: 'journal' }, async ($, e) => {
     if (e.args.trim() === 'end') {
       if (!session?.isActive) return { text: 'No journal session is running.' }
-      await endNow($)
-      return { text: 'Journal saved.' }
+      // In the background: a Haiku call and the queue can outlast the hook's budget.
+      void endNow($).catch(err => $.ui.log(`talk-back: saving failed: ${String(err)}`, { to: 'debug' }))
+      return { text: 'Saving your journal…' }
     }
     if (session?.isActive) return { text: 'A journal session is already running.' }
-    await startSession($)
+    const failed = await startSession($)
+    if (failed) return { text: failed }
     return { text: `Journal session started. Entries go to ${journalDir}.` }
   })
 
