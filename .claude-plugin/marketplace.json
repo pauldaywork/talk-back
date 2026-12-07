@@ -1,0 +1,7 @@
+{
+  "name": "talk-back-local",
+  "owner": { "name": "Paul" },
+  "plugins": [
+    { "name": "talk-back", "source": "./", "description": "A hands-free spoken journal in Claude Code." }
+  ]
+}
