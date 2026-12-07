@@ -114,3 +114,11 @@ Parakeet and the speakers running, are skipped unless you set
 ```bash
 TALKBACK_LIVE=1 bun test ./helper
 ```
+
+One of them, `helper/listen.spec.ts`, runs the listening path end to end
+without a microphone. Kokoro says "Today was a long day.", then 2.5 s of
+silence, then "What do you think?". The real helper hears that through
+Silero and Parakeet and hands it to the real session. The test passes
+when the statement is held back and the question sends both sentences
+to Claude. Setting `TALKBACK_MIC_PCM` to a raw 16 kHz mono 16-bit file
+makes the helper play that file as its microphone.

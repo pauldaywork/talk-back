@@ -1,7 +1,10 @@
 import { FrameSplitter } from './frames.ts'
 
 // 16 kHz mono 16-bit from PipeWire's default source, as 512-sample frames.
+// TALKBACK_MIC_PCM names a raw s16le 16 kHz mono file to play instead, for tests.
 export async function* micFrames(signal: AbortSignal): AsyncGenerator<Float32Array> {
+  const file = process.env.TALKBACK_MIC_PCM
+  if (file) return yield* fileFrames(file, signal)
   const rec = Bun.spawn(
     ['pw-record', '--raw', '--rate', '16000', '--channels', '1', '--format', 's16', '-'],
     { stdout: 'pipe', stderr: 'ignore' },
@@ -9,4 +12,13 @@ export async function* micFrames(signal: AbortSignal): AsyncGenerator<Float32Arr
   signal.addEventListener('abort', () => rec.kill(), { once: true })
   const splitter = new FrameSplitter(512)
   for await (const chunk of rec.stdout) yield* splitter.push(chunk)
+}
+
+// Plays the file at real time like a mic, then silence until aborted.
+async function* fileFrames(path: string, signal: AbortSignal): AsyncGenerator<Float32Array> {
+  const frames = new FrameSplitter(512).push(new Uint8Array(await Bun.file(path).arrayBuffer()))
+  for (let i = 0; !signal.aborted; i++) {
+    yield frames[i] ?? new Float32Array(512)
+    await Bun.sleep(32)
+  }
 }
