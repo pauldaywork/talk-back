@@ -1,0 +1,16 @@
+{
+  "name": "talk-back",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test ./helper ./hooks/lib && claude plugin test .",
+    "helper": "bun helper/main.ts"
+  },
+  "dependencies": {
+    "onnxruntime-node": "1.31.1"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5"
+  }
+}

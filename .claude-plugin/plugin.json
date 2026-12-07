@@ -1,0 +1,6 @@
+{
+  "name": "talk-back",
+  "version": "0.1.0",
+  "description": "A hands-free spoken journal: talk, hear Claude answer, saved to ~/Journal.",
+  "types": "./types/index.d.ts"
+}
