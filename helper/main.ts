@@ -1,0 +1,102 @@
+import { encodeLine, type HelperToMod, parseModLine } from '../hooks/lib/protocol.ts'
+import { loadConfig } from './config.ts'
+import { micFrames } from './mic.ts'
+import { LISTEN, Segmenter, STOP_WATCH } from './segmenter.ts'
+import { ensureService, kokoroService, parakeetService } from './services.ts'
+import { Silero } from './silero.ts'
+import { Speaker } from './speaker.ts'
+import { isStopCommand } from './speechText.ts'
+import { transcribe } from './stt.ts'
+
+const emit = (msg: HelperToMod) => process.stdout.write(encodeLine(msg))
+
+type Mode = 'paused' | 'listening' | 'speaking'
+let mode: Mode = 'paused'
+let speaking = '' // the sentence on the speakers now, to ignore its own "stop"
+
+const config = await loadConfig()
+const deps = {
+  fetch,
+  exec: async (argv: string[]) => {
+    const p = Bun.spawn(argv, { stdout: 'ignore', stderr: 'pipe' })
+    return { code: await p.exited, stderr: await new Response(p.stderr).text() }
+  },
+  sleep: (ms: number) => Bun.sleep(ms),
+  status: (text: string) => emit({ type: 'status', text }),
+}
+try {
+  await Promise.all([ensureService(kokoroService(config), deps), ensureService(parakeetService(config), deps)])
+} catch (error) {
+  emit({ type: 'error', message: String((error as Error).message) })
+  process.exit(1)
+}
+
+const vad = await Silero.create()
+const speaker = new Speaker(config)
+const listen = new Segmenter(LISTEN)
+const watch = new Segmenter(STOP_WATCH)
+const mic = new AbortController()
+
+async function heardSegment(audio: Float32Array) {
+  try {
+    const text = await transcribe(audio, config)
+    if (text) emit({ type: 'segment', text })
+    else mode = 'listening' // nothing intelligible: keep listening
+  } catch (error) {
+    emit({ type: 'error', message: `Didn't catch that: ${(error as Error).message}` })
+    mode = 'listening'
+  }
+}
+
+async function heardWhileSpeaking(audio: Float32Array) {
+  try {
+    if (isStopCommand(await transcribe(audio, config), speaking)) speaker.stop()
+  } catch {} // a missed "stop" is no reason to break the answer
+}
+
+async function runMic() {
+  for await (const frame of micFrames(mic.signal)) {
+    const p = await vad.probability(frame)
+    if (mode === 'listening') {
+      const audio = listen.push(frame, p)
+      if (audio) { mode = 'paused'; void heardSegment(audio) }
+    } else if (mode === 'speaking') {
+      const audio = watch.push(frame, p)
+      if (audio) void heardWhileSpeaking(audio)
+    }
+  }
+}
+
+async function say(text: string) {
+  mode = 'speaking'
+  watch.reset()
+  emit({ type: 'speaking' })
+  try {
+    const how = await speaker.speak(text, s => { speaking = s })
+    emit({ type: how === 'done' ? 'spoke' : 'interrupted' })
+  } catch (error) {
+    emit({ type: 'error', message: `Couldn't speak: ${(error as Error).message}` })
+    emit({ type: 'spoke' })
+  } finally {
+    mode = 'paused'
+    speaking = ''
+  }
+}
+
+function quit(): never {
+  speaker.stop()
+  mic.abort()
+  process.exit(0)
+}
+
+void runMic()
+emit({ type: 'ready' })
+
+for await (const line of console) {
+  const cmd = parseModLine(line)
+  if (cmd?.type === 'listen') { listen.reset(); vad.reset(); mode = 'listening' }
+  else if (cmd?.type === 'speak') void say(cmd.text)
+  else if (cmd?.type === 'stop') speaker.stop()
+  else if (cmd?.type === 'exit') quit()
+}
+quit()
