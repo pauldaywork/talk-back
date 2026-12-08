@@ -71,6 +71,19 @@ async function micTest($: EngineInterface) {
   $.ui.toast(`Mic test: peak ${peakDb} dBFS, RMS ${rmsDb} dBFS. ${advice}`)
 }
 
+// A marketplace install is only the repository: the helper's packages come later.
+const isInstalled = ($: EngineInterface) => $.fs.exists(`${$.plugin.root}/node_modules/onnxruntime-node`)
+
+// Makes ~/Journal and installs the helper's packages, once, on the first /journal.
+async function prepare($: EngineInterface): Promise<void> {
+  await $.process.run(['mkdir', '-p', journalDir])
+  if (await isInstalled($)) return
+  const ran = await $.process
+    .run(['bun', 'install', '--frozen-lockfile'], { cwd: $.plugin.root, timeoutMs: 300_000 })
+    .catch(() => { throw new Error('talk-back needs Bun on your PATH: https://bun.sh') })
+  if (ran.exitCode !== 0) throw new Error(`bun install failed: ${ran.stderr.trim().slice(-300)}`)
+}
+
 // Answers why the helper did not start, or nothing once it runs.
 async function startSession($: EngineInterface): Promise<string | undefined> {
   const s = new JournalSession({
@@ -91,6 +104,7 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
   s.start()
   let opened: { token: Child }
   try {
+    await prepare($)
     const env = await micEnv($).catch(() => ({})) // a mic problem never blocks the session
     opened = await $.process.open({ argv: ['bun', `${$.plugin.root}/helper/main.ts`], cwd: $.plugin.root, env })
   } catch (err) {
@@ -182,6 +196,11 @@ export const register: Register = on => {
       return { text: 'Saving your journal…' }
     }
     if (session?.isActive) return { text: 'A journal session is already running.' }
+    if (!(await isInstalled($))) {
+      // In the background: a first bun install can outlast the hook's budget. The band shows how it goes.
+      void startSession($)
+      return { text: `Setting up talk-back for its first run… Entries go to ${journalDir}.` }
+    }
     const failed = await startSession($)
     if (failed) return { text: failed }
     return { text: `Journal session started. Entries go to ${journalDir}.` }

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Sets up talk-back from this clone: checks what it needs, installs the
-# plugin, makes ~/Journal and adds a `journal` command to ~/.bashrc.
+# Optional extras for talk-back, which installs as a plugin (see README):
+# checks what it needs and adds a `journal` command to ~/.bashrc.
 # Safe to run again. --pull also downloads the two voice images (~10 GB).
 set -euo pipefail
 
-repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bashrc="$HOME/.bashrc"
 missing=0
 
@@ -23,19 +22,6 @@ if [ "$missing" = 1 ]; then echo "Install what's missing, then run this again.";
 if ! docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q nvidia; then
   echo "  ! Docker has no nvidia runtime: install the NVIDIA Container Toolkit, or the voice services won't start."
 fi
-
-echo "Installing the plugin:"
-(cd "$repo" && bun install --frozen-lockfile >/dev/null)
-if ! claude plugin marketplace list 2>/dev/null | grep -q talk-back-local; then
-  claude plugin marketplace add "$repo"
-fi
-if ! claude plugin list 2>/dev/null | grep -q 'talk-back@talk-back-local'; then
-  claude plugin install talk-back@talk-back-local
-fi
-echo "  ✓ talk-back@talk-back-local"
-
-mkdir -p "$HOME/Journal"
-echo "  ✓ entries go to ~/Journal"
 
 # One marked block, replaced on every run so it never doubles up.
 begin='# >>> talk-back >>>'

@@ -79,40 +79,64 @@ docker run --rm --gpus all ubuntu nvidia-smi   # Docker can see the GPU
 pw-record --rate 16000 /tmp/test.wav           # talk, Ctrl-C, then: pw-play /tmp/test.wav
 ```
 
-### 2. Run the setup script
+### 2. Install the plugin
 
-The repository is the plugin. It is private, so clone it, here to
-`~/Projects/talk-back`, and run `setup.sh`:
+The repository is its own plugin marketplace. It is private, so your GitHub
+account needs access to it, and `git` on this machine needs to be able to
+clone it. Then:
 
 ```bash
-cd ~/Projects/talk-back
-./setup.sh            # or ./setup.sh --pull to download the voice images now
+claude plugin marketplace add pauldaywork/talk-back
+claude plugin install talk-back@talk-back-local
 ```
 
-It checks for everything above, installs the plugin from the clone as the
-local marketplace `talk-back-local`, makes `~/Journal`, and adds a
-`journal` command to `~/.bashrc`. It is safe to run again: the `.bashrc`
-lines sit between `# >>> talk-back >>>` markers and are replaced, not
-repeated.
+`claude plugin marketplace update talk-back-local` fetches new versions
+later.
 
 ### 3. First run
 
-Open a new terminal and type:
-
 ```bash
-journal
+mkdir -p ~/Journal && cd ~/Journal && claude
 ```
 
-That starts Claude in `~/Journal` with `/journal` already typed, and your
-shell stays in the folder it was in. Without the alias it is
-`cd ~/Journal && claude`, then `/journal`.
+Then type `/journal`.
 
-The first time, the band above the prompt shows `Starting voice services…`
-for a while. Unless you ran `./setup.sh --pull`, the helper is pulling the
-Parakeet image (about 5 GB) and, if you don't already run Kokoro, its image
-too (about the same). It waits up to five minutes per service, then gives
-up with an error in the band; if your connection is slow, run
-`./setup.sh --pull` and try again.
+The first `/journal` sets talk-back up: it makes `~/Journal` and installs
+the helper's packages with `bun install`. Then the band shows
+`Starting voice services…` while the helper pulls the Parakeet image (about
+5 GB) and, if you don't already run Kokoro, its image too (about the same).
+It waits up to five minutes per service, then gives up with an error in the
+band. On a slow connection, pull them first and run `/journal` again:
+
+```bash
+docker pull ghcr.io/achetronic/parakeet:0.12.0-cuda
+docker pull ghcr.io/remsky/kokoro-fastapi-gpu:latest
+```
+
+### 4. Optional: a `journal` command
+
+This alias starts Claude in `~/Journal` with `/journal` already sent, and
+leaves your shell where it was:
+
+```bash
+alias journal='(cd ~/Journal && claude "/journal")'
+```
+
+Put it in `~/.bashrc` yourself, or, from a clone of the repository, run
+`./setup.sh`. It checks for everything in step 1 and adds the alias between
+`# >>> talk-back >>>` markers, replacing them on every run so it never
+doubles up; `./setup.sh --pull` also pulls the two images.
+
+### Working on talk-back
+
+To run your own clone, so edits take effect at the next Claude start, add
+the clone as the marketplace in place of GitHub:
+
+```bash
+git clone git@github.com:pauldaywork/talk-back.git ~/Projects/talk-back
+claude plugin marketplace add ~/Projects/talk-back
+claude plugin install talk-back@talk-back-local
+```
 
 After that the containers stay up (`--restart unless-stopped`) and `/journal`
 starts in a few seconds. Claude greets you, the band shows `Listening`, and
@@ -426,7 +450,7 @@ talk-back/
 │   ├── speaker.ts           sentences to Kokoro to pw-play
 │   └── speechText.ts        markdown stripping, sentences, "stop"
 ├── models/silero_vad.onnx   the Silero model
-├── setup.sh                 checks, installs, adds the journal alias
+├── setup.sh                 optional: checks the requirements, adds the journal alias
 ├── types/index.d.ts         types the engine reads for the status band
 └── docs/superpowers/        the design spec and the implementation plan
 ```

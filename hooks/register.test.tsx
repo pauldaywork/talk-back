@@ -48,6 +48,8 @@ test('while a session runs, Claude may only read ~/Journal', async ($, on) => {
   on('env.get', () => ({ value: '/home/paul' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('process.open', () => ({ value: {} }))
+  on('fs.exists', () => ({ value: true }))
+  on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }))
   on('process.read', () => new Promise<never>(() => {})) // the helper says nothing
   on('tool.call', () => ({ result: {} }))
 
@@ -66,6 +68,8 @@ test('when the helper stream fails, the session ends and the guard lifts', async
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   let fail = (_: Error) => {}
   on('process.open', () => ({ value: {} }))
+  on('fs.exists', () => ({ value: true }))
+  on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }))
   on('process.read', () => new Promise<never>((_, reject) => { fail = reject }))
   on('tool.call', () => ({ result: {} }))
   let ended = () => {}
@@ -93,6 +97,8 @@ for (const listed of ['end_journal_session', 'mcp__talk-back__end_journal_sessio
     on('env.get', () => ({ value: '/home/paul' }))
     on('session.start', (_, e) => ({ cwd: e.cwd }))
     on('process.open', () => ({ value: {} }))
+    on('fs.exists', () => ({ value: true }))
+    on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }))
     on('process.read', () => new Promise<never>(() => {}))
     on('fs.stat', (_, e) => files.has(e.path)
       ? { value: { kind: 'file', size: 0, mtimeMs: 0, isLink: false } }
@@ -121,6 +127,8 @@ test('a slash command is not written into the entry', async ($, on) => {
   on('env.get', () => ({ value: '/home/paul' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('process.open', () => ({ value: {} }))
+  on('fs.exists', () => ({ value: true }))
+  on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }))
   on('process.read', () => new Promise<never>(() => {}))
   on('fs.stat', () => ({ deny: 'fs.stat failed: ENOENT' }))
   on('fs.write', (_, e) => { files.set(e.path, e.text); return { value: undefined } })
@@ -158,6 +166,7 @@ function micHarness(on: Parameters<Parameters<typeof test>[1]>[1], store: Map<st
     return { value: { exitCode: 0, stdout: mic, stderr: '' } }
   })
   on('process.open', (_, e) => { opened.push(e as { env?: Record<string, string> }); return { value: {} } })
+  on('fs.exists', () => ({ value: true }))
   on('process.read', () => new Promise<never>(() => {}))
   return opened
 }
@@ -207,4 +216,25 @@ test('/journal mic test records through the chosen mic and toasts the verdict', 
 
   await $.command.run({ command: 'journal', ...TYPED, args: '' })
   expect((await $.command.run({ command: 'journal', ...TYPED, args: 'mic test' })).text).toContain('holding the mic')
+})
+
+test('the first /journal installs the helper packages and makes ~/Journal', async ($, on) => {
+  const ran: string[][] = []
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('env.get', () => ({ value: '/home/paul' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('store.get', () => ({ value: undefined }))
+  on('fs.exists', () => ({ value: ran.some(a => a[1] === 'install') }))
+  on('process.run', (_, e) => { ran.push([...e.argv]); return { value: { exitCode: 0, stdout: '', stderr: '' } } })
+  let opened = false
+  on('process.open', () => { opened = true; return { value: {} } })
+  on('process.read', () => new Promise<never>(() => {}))
+
+  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
+  expect((await $.command.run({ command: 'journal', ...TYPED, args: '' })).text).toContain('first run')
+  for (let i = 0; i < 50 && !opened; i++) await new Promise(r => setTimeout(r, 10))
+  expect(ran).toContainEqual(['mkdir', '-p', '/home/paul/Journal'])
+  expect(ran).toContainEqual(['bun', 'install', '--frozen-lockfile'])
+  expect(opened).toBe(true)
 })
