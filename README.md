@@ -11,6 +11,9 @@ thoughtful listener is there when you want one. The microphone, speech
 recognition and voice all run on your own machine. Only the text of the
 conversation goes to Claude.
 
+**Runs on Linux only, with PipeWire and an NVIDIA GPU.** macOS and Windows
+are not supported (see [Known limits](#known-limits)).
+
 ## What a session is like
 
 ```text
