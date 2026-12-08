@@ -8,6 +8,6 @@ export type JournalStatus =
 
 declare module 'claude-code' {
   interface PluginState {
-    'talk-back-journal': { status: JournalStatus }
+    'talk-back': { status: JournalStatus }
   }
 }

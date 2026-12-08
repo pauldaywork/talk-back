@@ -59,7 +59,7 @@ The entry is written as you talk, so a crash loses nothing.
 
 ```bash
 claude plugin marketplace add pauldaywork/talk-back
-claude plugin install talk-back-journal@pauldaywork
+claude plugin install talk-back@pauldaywork
 ```
 
 Update later with `claude plugin marketplace update pauldaywork`.
@@ -272,7 +272,7 @@ TALKBACK_LIVE=1 bun test ./helper # live tests: need both containers, make sound
 ```bash
 git clone git@github.com:pauldaywork/talk-back.git ~/Projects/talk-back
 claude plugin marketplace add ~/Projects/talk-back
-claude plugin install talk-back-journal@pauldaywork
+claude plugin install talk-back@pauldaywork
 ```
 
 **Layout:**

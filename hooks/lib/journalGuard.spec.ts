@@ -15,7 +15,7 @@ test.each([
   ['Glob', { pattern: '*.md', path: '/etc' }, J, false],
   ['Bash', { command: 'ls' }, J, false],
   ['Write', { file_path: '/home/paul/Journal/x.md' }, J, false],
-  ['mcp__talk-back-journal__end_journal_session', {}, J, true],
+  ['mcp__talk-back__end_journal_session', {}, J, true],
   ['end_journal_session', {}, J, true],
 ])('%s %o in %s → %p', (tool, input, cwd, expected) => {
   expect(isAllowedTool(tool, input, J, cwd)).toBe(expected)

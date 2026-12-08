@@ -6,7 +6,7 @@
   "description": "Paul Day's Claude Code mods.",
   "plugins": [
     {
-      "name": "talk-back-journal",
+      "name": "talk-back",
       "source": "./",
       "description": "A hands-free spoken journal in Claude Code."
     }

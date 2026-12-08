@@ -8,7 +8,7 @@ import { encodeLine, parseHelperLine } from './lib/protocol.ts'
 import { JournalSession } from './lib/session.ts'
 import { micList, parseMics } from './lib/mics.ts'
 
-const status = atom({ plugin: 'talk-back-journal', key: 'status' } as const, { kind: 'idle' } as JournalStatus)
+const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as JournalStatus)
 
 const LABEL: Record<JournalStatus['kind'], string> = {
   idle: '', starting: 'Starting voice services…', listening: '🎙 Listening',
