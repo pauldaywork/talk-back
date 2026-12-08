@@ -130,10 +130,14 @@ Claude searches the folder it was started in.
 | Answer Claude's question | Say it. A short answer of three words or fewer ("Yes.", "No thanks.") goes after the pause. | A longer answer is treated as thinking aloud: it waits until you ask something. |
 | Interrupt | Say "stop", or press the band's **Stop** button. | Claude stops talking and listens again. |
 | Look back | Ask: "what did I say about the move last month?" | Claude searches and reads earlier entries in `~/Journal`. |
-| Finish | Wrap up in a way that gets a reply: "Can we stop there?", "Can you save this?", or a short "Goodbye." straight after Claude's question. Claude asks "Shall I save this?"; say yes. | Claude titles and saves the entry, says goodbye, and the mic closes. |
+| Finish | Say you're done in a way that gets a reply: "Can we stop there?" or "Can you save this?" (after 2 s), or "I'm done for today." (after 6 s). Claude asks "Shall I save this?"; say "Yes." | Claude titles and saves the entry, says goodbye, and the mic closes. |
 | Pick the mic | `/journal mic` lists them; `/journal mic 2` picks one, `/journal mic 0` follows the system default. | Kept across sessions; used from the next `/journal`. An unplugged pick falls back to the system default, with a toast. |
 | Test the mic | `/journal mic test` | Records 4 s from the chosen mic, plays it back, and says how loud it was (peak and RMS in dBFS) with a verdict: silent, quiet or fine. Not while a session runs. |
 | Finish right now | Press **End & save**, or type `/journal end`. | The entry is saved at once, with a title, summary and tags from a quick model call. No spoken goodbye. |
+
+To press a band button (**Stop**, **End & save**), click it, or press
+**Ctrl+X** then **Tab** to move the focus into the band, Tab to the button,
+and Enter. `/journal end` does the same as **End & save** from the prompt.
 
 The band above the prompt always says where you are:
 
@@ -211,8 +215,8 @@ and comes back as text: one `segment`.
 **Deciding.** The mod collects segments. When the last sentence heard ends in
 a question mark or contains a request phrase, it sends everything collected
 to Claude as your message. If neither happens, the helper sends `quiet`
-after 6 s with no speech, and the mod sends what it has then. This rule is plain text matching, in
-`hooks/lib/turnRule.ts`.
+after 6 s with no speech, and the mod sends what it has then. The question
+rule is plain text matching, in `hooks/lib/turnRule.ts`.
 
 **Speaking.** Claude's reply is stripped of any markdown, split into
 sentences, and each sentence is streamed from Kokoro into one `pw-play`, so
@@ -296,8 +300,24 @@ check in the quick start). The session ends; the entry so far is saved.
 
 **The band says `Listening` but nothing you say appears.** talk-back is
 recording from the wrong mic, or it is muted or too quiet. `/journal mic`
-shows which one it uses and lets you pick another. Check the level with
-`wpctl status` (each source shows its volume).
+shows which one it uses and lets you pick another, and `/journal mic test`
+plays back what it hears. Check the level with `wpctl status` (each source
+shows its volume).
+
+**Bluetooth headphones' mic isn't listed.** Bluetooth headphones play in a
+music mode (A2DP) that has no microphone. Switch them to headset mode, then
+pick them with `/journal mic`:
+
+```bash
+pactl list cards short                                  # find the bluez_card name
+pactl set-card-profile bluez_card.XX_XX_XX_XX_XX_XX headset-head-unit
+```
+
+Headset mode lowers playback quality for everything while it is on;
+`a2dp-sink` in place of `headset-head-unit` switches back. A reconnect may
+put them back in music mode. If they show as connected but PipeWire has no
+device for them at all, another device (often a phone) holds their audio:
+`bluetoothctl connect <address>` takes it back.
 
 **`⚠ parakeet didn't become healthy within 300 s`** (or `kokoro-tts`). The
 container did not come up. Look at why:
@@ -398,6 +418,7 @@ talk-back/
 │   ├── services.ts          starts and health-checks the two containers
 │   ├── config.ts            reads ~/.pi/speak.json
 │   ├── micTest.ts           records 4 s, plays it back, prints levels (/journal mic test)
+│   ├── level.ts             peak and RMS levels, and the mic test's verdict
 │   ├── mic.ts               pw-record, or a file, as 512-sample frames
 │   ├── silero.ts            the voice detector
 │   ├── segmenter.ts         frames into stretches of speech
