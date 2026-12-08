@@ -193,13 +193,17 @@ docker run -d --name kokoro-tts --restart unless-stopped --gpus all \
 
 docker run -d --name parakeet --restart unless-stopped --gpus all \
   -p 127.0.0.1:5092:5092 -e PARAKEET_WORKERS=1 \
+  -e PARAKEET_LONG_AUDIO=true -e PARAKEET_CHUNK_SECONDS=30 \
+  -e PARAKEET_CHUNK_OVERLAP_SECONDS=5 \
   ghcr.io/achetronic/parakeet:0.12.0-cuda
 ```
 
 - To change settings, recreate the container with the same name.
 - `PARAKEET_WORKERS=1` keeps it within an 8 GB GPU. The default runs out of
   memory.
-- VRAM: Parakeet ~2.7 GB, Kokoro ~1 GB.
+- The chunk settings transcribe long speech in 30 s windows. Without them
+  Parakeet's VRAM grows with the longest segment it has heard (6.5 GB seen).
+- VRAM: Parakeet ~2.7 GB, up to ~3.7 GB; Kokoro ~1 GB.
 - RTX 50-series: create `kokoro-tts` with the `latest-cu128` tag.
 
 **Timing** (in code):

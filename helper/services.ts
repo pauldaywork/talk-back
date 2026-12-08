@@ -25,7 +25,12 @@ export const parakeetService = (c: Config): Service => ({
   name: 'parakeet',
   healthUrl: `${origin(c.parakeetUrl)}/health`,
   isHealthy: b => (b as { status?: string })?.status === 'ok',
-  runArgs: ['--gpus', 'all', '-p', '127.0.0.1:5092:5092', '-e', 'PARAKEET_WORKERS=1', 'ghcr.io/achetronic/parakeet:0.12.0-cuda'],
+  // 30 s windows cap ONNX Runtime's arena near 3.7 GB; whole long segments grew it past 6 GB.
+  runArgs: [
+    '--gpus', 'all', '-p', '127.0.0.1:5092:5092', '-e', 'PARAKEET_WORKERS=1',
+    '-e', 'PARAKEET_LONG_AUDIO=true', '-e', 'PARAKEET_CHUNK_SECONDS=30', '-e', 'PARAKEET_CHUNK_OVERLAP_SECONDS=5',
+    'ghcr.io/achetronic/parakeet:0.12.0-cuda',
+  ],
 })
 
 async function healthy(s: Service, d: Deps): Promise<boolean> {
