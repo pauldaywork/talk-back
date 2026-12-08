@@ -132,6 +132,7 @@ Claude searches the folder it was started in.
 | Look back | Ask: "what did I say about the move last month?" | Claude searches and reads earlier entries in `~/Journal`. |
 | Finish | Wrap up in a way that gets a reply: "Can we stop there?", "Can you save this?", or a short "Goodbye." straight after Claude's question. Claude asks "Shall I save this?"; say yes. | Claude titles and saves the entry, says goodbye, and the mic closes. |
 | Pick the mic | `/journal mic` lists them; `/journal mic 2` picks one, `/journal mic 0` follows the system default. | Kept across sessions; used from the next `/journal`. An unplugged pick falls back to the system default, with a toast. |
+| Test the mic | `/journal mic test` | Records 4 s from the chosen mic, plays it back, and says how loud it was (peak and RMS in dBFS) with a verdict: silent, quiet or fine. Not while a session runs. |
 | Finish right now | Press **End & save**, or type `/journal end`. | The entry is saved at once, with a title, summary and tags from a quick model call. No spoken goodbye. |
 
 The band above the prompt always says where you are:
@@ -394,6 +395,7 @@ talk-back/
 │   ├── main.ts              the helper's loop: listen, speak, stop
 │   ├── services.ts          starts and health-checks the two containers
 │   ├── config.ts            reads ~/.pi/speak.json
+│   ├── micTest.ts           records 4 s, plays it back, prints levels (/journal mic test)
 │   ├── mic.ts               pw-record, or a file, as 512-sample frames
 │   ├── silero.ts            the voice detector
 │   ├── segmenter.ts         frames into stretches of speech

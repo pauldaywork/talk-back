@@ -141,6 +141,7 @@ const PW_DUMP = JSON.stringify([
 ])
 
 // A session-start harness with a store and a pw-dump to answer from.
+const runs: { argv?: string[]; init?: { env?: Record<string, string> } }[] = []
 function micHarness(on: Parameters<Parameters<typeof test>[1]>[1], store: Map<string, unknown>) {
   const opened: { env?: Record<string, string> }[] = []
   on('command.register', (_, e) => ({ value: { command: e.name } }))
@@ -150,7 +151,12 @@ function micHarness(on: Parameters<Parameters<typeof test>[1]>[1], store: Map<st
   on('store.get', (_, e) => ({ value: store.get(e.key) }))
   on('store.set', (_, e) => { store.set(e.key, e.value); return { value: undefined } })
   on('store.delete', (_, e) => { store.delete(e.key); return { value: undefined } })
-  on('process.run', () => ({ value: { exitCode: 0, stdout: PW_DUMP, stderr: '' } }))
+  on('process.run', (_, e) => {
+    const run = e as { argv?: string[]; init?: { env?: Record<string, string> } }
+    runs.push(run)
+    const mic = run.argv?.[0] === 'bun' ? '{"peakDb":-35,"rmsDb":-48,"verdict":"quiet"}\n' : PW_DUMP
+    return { value: { exitCode: 0, stdout: mic, stderr: '' } }
+  })
   on('process.open', (_, e) => { opened.push(e as { env?: Record<string, string> }); return { value: {} } })
   on('process.read', () => new Promise<never>(() => {}))
   return opened
@@ -182,4 +188,23 @@ test('an unplugged mic falls back to the system default, with a toast', async ($
   await $.command.run({ command: 'journal', ...TYPED, args: '' })
   expect(opened.at(-1)?.env).toEqual({})
   expect(toasts.join()).toContain("isn't plugged in")
+})
+
+test('/journal mic test records through the chosen mic and toasts the verdict', async ($, on) => {
+  const store = new Map<string, unknown>([['mic', 'mic.jack']])
+  micHarness(on, store)
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => { toasts.push(String((e as { text?: string }).text ?? JSON.stringify(e))); return { value: undefined } })
+  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
+
+  const reply = (await $.command.run({ command: 'journal', ...TYPED, args: 'mic test' })).text
+  expect(reply).toContain('Recording for 4 seconds')
+  await new Promise(r => setTimeout(r, 50))
+  const test = runs.find(r => r.argv?.[0] === 'bun')
+  expect(test?.init?.env).toEqual({ TALKBACK_MIC_TARGET: 'mic.jack' })
+  expect(toasts.join()).toContain('peak -35 dBFS')
+  expect(toasts.join()).toContain('wpctl set-volume')
+
+  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'mic test' })).text).toContain('holding the mic')
 })

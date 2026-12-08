@@ -57,6 +57,20 @@ async function micEnv($: EngineInterface): Promise<Record<string, string>> {
   return {}
 }
 
+// Records, plays back and reports levels from the mic a session would use.
+async function micTest($: EngineInterface) {
+  const env = await micEnv($).catch(() => ({}))
+  const r = await $.process.run(['bun', `${$.plugin.root}/helper/micTest.ts`], { env, timeoutMs: 15000 })
+  if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `exit ${r.exitCode}`)
+  const { peakDb, rmsDb, verdict } = JSON.parse(r.stdout.trim().split('\n').pop()!)
+  const advice = {
+    silent: 'Heard nothing: check the mic is unmuted, or pick another with /journal mic.',
+    quiet: 'Quiet: raise its input volume in your sound settings (for the default mic: wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 0.8).',
+    fine: 'Level is fine.',
+  }[verdict as 'silent' | 'quiet' | 'fine']
+  $.ui.toast(`Mic test: peak ${peakDb} dBFS, RMS ${rmsDb} dBFS. ${advice}`)
+}
+
 // Answers why the helper did not start, or nothing once it runs.
 async function startSession($: EngineInterface): Promise<string | undefined> {
   const s = new JournalSession({
@@ -130,8 +144,8 @@ export const register: Register = on => {
     cwd = e.cwd
     journalDir = `${await $.env.get('HOME')}/Journal`
     await $.command.register({
-      name: 'journal', description: 'Start a spoken journal session (/journal end saves and stops; /journal mic picks the mic)',
-      argumentHint: '[end | mic [number]]',
+      name: 'journal', description: 'Start a spoken journal session (/journal end saves and stops; /journal mic picks the mic; /journal mic test records and plays back)',
+      argumentHint: '[end | mic [number | test]]',
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
@@ -152,6 +166,12 @@ export const register: Register = on => {
 
   on('command.run', { command: 'journal' }, async ($, e) => {
     const [verb = '', pick = ''] = e.args.trim().split(/\s+/)
+    if (verb === 'mic' && pick === 'test') {
+      if (session?.isActive) return { text: 'A journal session is holding the mic. Run /journal end first.' }
+      // In the background: recording and playback outlast the hook's budget.
+      void micTest($).catch(err => $.ui.toast(`Mic test failed: ${String(err)}`))
+      return { text: 'Recording for 4 seconds — speak now…' }
+    }
     if (verb === 'mic') {
       return { text: await chooseMic($, pick).catch(err => `Couldn't list the mics: ${String(err)}`) }
     }
