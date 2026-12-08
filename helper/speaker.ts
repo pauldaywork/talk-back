@@ -1,6 +1,21 @@
 import type { Config } from './config.ts'
 import { finishedSentences, splitSentences, stripMarkdown } from './speechText.ts'
 
+// Kokoro's 24 kHz PCM for one sentence, streamed as it is made.
+export async function synthesize(text: string, config: Config, signal: AbortSignal): Promise<Response> {
+  const res = await fetch(`${config.kokoroUrl}/audio/speech`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: config.model, voice: config.voice, speed: config.speed,
+      input: text, response_format: 'pcm', stream: true,
+    }),
+    signal,
+  })
+  if (!res.ok || !res.body) throw new Error(`Kokoro answered ${res.status}`)
+  return res
+}
+
 type Reply = { signal: AbortSignal; queue: Promise<void>; player?: Bun.Subprocess<'pipe', 'ignore', 'ignore'> }
 
 // Streams Kokoro's 24 kHz PCM into one pw-play per reply, a sentence at a
@@ -47,17 +62,8 @@ export class Speaker {
           { stdin: 'pipe', stdout: 'ignore', stderr: 'ignore', signal: r.signal },
         )
         onSentence(sentence)
-        const res = await fetch(`${this.config.kokoroUrl}/audio/speech`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model: this.config.model, voice: this.config.voice, speed: this.config.speed,
-            input: sentence, response_format: 'pcm', stream: true,
-          }),
-          signal: r.signal,
-        })
-        if (!res.ok || !res.body) throw new Error(`Kokoro answered ${res.status}`)
-        for await (const chunk of res.body) { this.onAudio(); await r.player.stdin.write(chunk) }
+        const res = await synthesize(sentence, this.config, r.signal)
+        for await (const chunk of res.body!) { this.onAudio(); await r.player.stdin.write(chunk) }
       }
     })
     r.queue.catch(() => {}) // a failure waits for finish() to report it, not crash the helper

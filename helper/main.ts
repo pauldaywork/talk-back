@@ -3,7 +3,7 @@ import { loadConfig } from './config.ts'
 import { Latency, logLatency } from './latency.ts'
 import { micFrames } from './mic.ts'
 import { LISTEN, REPLY_AFTER_SILENCE_MS, Segmenter, STOP_WATCH } from './segmenter.ts'
-import { ensureService, kokoroService, parakeetService } from './services.ts'
+import { ensureService, kokoroService, parakeetService, warmUp } from './services.ts'
 import { Silero } from './silero.ts'
 import { Speaker } from './speaker.ts'
 import { isStopCommand } from './speechText.ts'
@@ -32,6 +32,7 @@ try {
   process.exit(1)
 }
 
+void warmUp(config) // in the background: ready never waits for it
 const vad = await Silero.create()
 const latency = new Latency()
 const speaker = new Speaker(config, () => latency.mark('audio'))

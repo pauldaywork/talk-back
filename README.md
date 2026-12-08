@@ -161,6 +161,8 @@ flowchart LR
   tools.
 - **The helper** owns the mic, speakers and containers. Silero detects
   speech, a 2 s pause ends a stretch, and Parakeet turns it into text.
+  At start-up it sends each model a tiny request, so the first turn isn't
+  slowed by a cold start.
 - **Replies:** a question or request phrase is sent after 2 s. Anything else
   is sent after 6 s of silence. The rule is in `hooks/lib/turnRule.ts`.
 - **Speaking:** Kokoro speaks the reply sentence by sentence as Claude

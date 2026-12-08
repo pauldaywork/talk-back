@@ -1,4 +1,6 @@
 import type { Config } from './config.ts'
+import { synthesize } from './speaker.ts'
+import { transcribe } from './stt.ts'
 
 export type Service = {
   name: string; healthUrl: string; isHealthy(body: unknown): boolean; runArgs: string[]
@@ -57,4 +59,13 @@ export async function ensureService(s: Service, d: Deps, timeoutMs = 300_000): P
     await d.sleep(1000)
   }
   throw new Error(`${s.name} didn't become healthy within ${timeoutMs / 1000} s`)
+}
+
+// The first request to each model is slow: pay it at start-up, not on the
+// first turn. Half a second of silence, and a word never played.
+export async function warmUp(c: Config): Promise<void> {
+  await Promise.allSettled([
+    transcribe(new Float32Array(8000), c),
+    synthesize('Hi.', c, AbortSignal.timeout(30_000)).then(r => r.arrayBuffer()),
+  ])
 }

@@ -91,7 +91,9 @@ the speakers and both servers. It talks to the mod in JSON lines: events on
 stdout, commands on stdin.
 
 - **Start-up:** ensures Kokoro and Parakeet are healthy (starting their
-  containers if needed), emits `ready`.
+  containers if needed), emits `ready`. Meanwhile it sends each a tiny
+  request (0.5 s of silence; a word, never played) so the first turn
+  doesn't pay the models' cold start; a failure there is ignored.
 - **Listening:** `pw-record` → 16 kHz mono PCM → Silero VAD in 32 ms frames.
   A segment opens on speech and closes after 2 s of silence; it is sent as
   WAV to Parakeet and emitted as `{ type: "segment", text }`.

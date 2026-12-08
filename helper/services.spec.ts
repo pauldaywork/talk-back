@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test'
-import { type Deps, type Service, ensureService } from './services.ts'
+import { afterEach, expect, mock, spyOn, test } from 'bun:test'
+import { type Deps, type Service, ensureService, warmUp } from './services.ts'
 
 const svc: Service = {
   name: 'parakeet', healthUrl: 'http://h/health',
@@ -44,4 +44,23 @@ test('a missing container is created', async () => {
 test('it gives up after the timeout', async () => {
   const { d } = deps(1e9, 0)
   await expect(ensureService(svc, d, 3000)).rejects.toThrow(/parakeet didn't become healthy/)
+})
+
+afterEach(() => mock.restore())
+
+const config = { kokoroUrl: 'http://k/v1', model: 'm', voice: 'v', speed: 1, parakeetUrl: 'http://p' }
+
+test('warming up sends one tiny transcription and one tiny speech request', async () => {
+  const urls: string[] = []
+  spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => {
+    urls.push(url)
+    return url.includes('transcriptions') ? Response.json({ text: '' }) : new Response('pcm')
+  }) as typeof fetch)
+  await warmUp(config)
+  expect(urls.sort()).toEqual(['http://k/v1/audio/speech', 'http://p/v1/audio/transcriptions'])
+})
+
+test('a failed warm-up is ignored', async () => {
+  spyOn(globalThis, 'fetch').mockImplementation((async () => { throw new Error('down') }) as unknown as typeof fetch)
+  await warmUp(config) // resolves
 })
