@@ -232,6 +232,21 @@ export const register: Register = on => {
     return { deny: 'During a journal session Claude can only read ~/Journal.' }
   }).catch(($, e, next) => (next.called ? next(e) : { deny: 'talk-back: its guard failed.' }))
 
+  // Claude's reply is said sentence by sentence as it is written, not after the turn.
+  on('turn.step', async function* ($, e, next) {
+    const beneath = next(e)
+    let block = -1
+    for await (const c of beneath) {
+      const s = session
+      if (s?.isActive && !e.agentId && c.kind === 'text') {
+        try { s.onText(c.text, c.index !== block) } catch {} // never break the stream
+        block = c.index
+      }
+      yield c
+    }
+    return beneath.result
+  })
+
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
     const s = session

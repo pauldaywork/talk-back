@@ -29,6 +29,7 @@ export class JournalSession {
   private isEnding = false
   private lastError: string | undefined // the helper's last word, if an error
   private isAnsweringClaude = false // Claude's last reply ended with a question
+  private hasSaid = false // this turn's text went to the helper as Claude wrote it
 
   constructor(private fx: Effects, private journalDir: string) {}
 
@@ -44,6 +45,7 @@ export class JournalSession {
     this.isReplying = false
     this.lastError = undefined
     this.isAnsweringClaude = false
+    this.hasSaid = false
     this.startedAt = this.fx.now()
     this.path = '' // chosen at the first save, clear of other entries
     this.fx.setStatus({ kind: 'starting' })
@@ -103,14 +105,26 @@ export class JournalSession {
     await this.save()
   }
 
+  // A piece of the main loop's text as Claude writes it; a new block starts a new paragraph.
+  onText(text: string, isNewBlock = false): void {
+    if (!this.isActive) return
+    this.fx.send({ type: 'say', text: isNewBlock && this.hasSaid ? `\n\n${text}` : text })
+    this.hasSaid = true
+  }
+
   // Every main-loop turn ends here, spoken or not, so the session never strands.
   async onAnswer(text: string, isAborted = false): Promise<void> {
     if (!this.isActive) return
-    if (isAborted || !text.trim()) return this.isEnding ? this.close() : this.listen()
+    const hasSaid = this.hasSaid
+    this.hasSaid = false
+    if (isAborted || !text.trim()) {
+      if (hasSaid) return this.fx.send({ type: 'speak', text: '' }) // the helper ends the reply: spoke follows
+      return this.isEnding ? this.close() : this.listen()
+    }
     this.turns.push({ who: 'claude', text })
     this.live = undefined
     this.isAnsweringClaude = asksQuestion(text)
-    this.fx.send({ type: 'speak', text })
+    this.fx.send({ type: 'speak', text: hasSaid ? '' : text }) // all of it was said as it streamed
     await this.record()
   }
 

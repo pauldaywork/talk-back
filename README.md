@@ -163,8 +163,9 @@ flowchart LR
   speech, a 2 s pause ends a stretch, and Parakeet turns it into text.
 - **Replies:** a question or request phrase is sent after 2 s. Anything else
   is sent after 6 s of silence. The rule is in `hooks/lib/turnRule.ts`.
-- **Speaking:** Kokoro speaks the reply sentence by sentence. While Claude
-  talks, the helper listens for "stop".
+- **Speaking:** Kokoro speaks the reply sentence by sentence as Claude
+  writes it, not after the turn. While Claude talks, the helper listens for
+  "stop", which also drops the rest of the reply.
 
 ## Configuration
 

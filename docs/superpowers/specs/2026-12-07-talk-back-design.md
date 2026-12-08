@@ -68,8 +68,11 @@ A Claude Code mod that runs the conversation. It never touches audio.
 - **Tool guard.** A `tool.call` hook denies every tool except Read, Grep and
   Glob, and those only on paths inside `~/Journal`, while a session is
   active.
-- **Speaking.** A `turn.complete` hook sends the answer's text to the helper
-  to speak, appends both sides to the transcript, and sets the status.
+- **Speaking.** A `turn.step` hook sends each piece of the main loop's text
+  to the helper as Claude writes it (`say`; thinking is never sent). A
+  `turn.complete` hook appends both sides to the transcript and sends
+  `speak` with whatever was not said yet (the whole answer if nothing
+  streamed, else nothing), which ends the reply.
 - **Ending.** The mod registers an `end_journal_session` tool with
   `$.tool`, taking `{ title, summary, tags }`. The system prompt tells Claude
   to confirm with Paul first and call it only after Paul agrees. The tool
@@ -92,13 +95,16 @@ stdout, commands on stdin.
 - **Listening:** `pw-record` → 16 kHz mono PCM → Silero VAD in 32 ms frames.
   A segment opens on speech and closes after 2 s of silence; it is sent as
   WAV to Parakeet and emitted as `{ type: "segment", text }`.
-- **Speaking:** on `{ type: "speak", text }` it splits the text into
-  sentences and streams each from Kokoro as PCM into `pw-play`, so speech
-  starts after the first sentence. Emits `speaking` and `spoke`.
+- **Speaking:** `{ type: "say", text }` pieces are buffered; each finished
+  sentence (outside a code block) is queued at once and streamed from
+  Kokoro as PCM into one `pw-play` per reply, in order. `{ type: "speak",
+  text }` adds the rest and ends the reply. Emits `speaking` at the reply's
+  first piece and `spoke` once all of it has played.
 - **Stop while speaking:** the mic stays on. Speech segments are closed after
   about 0.4 s of silence and transcribed; if one contains the word "stop"
-  and the sentence being spoken does not, playback is killed and it emits
-  `interrupted`. If speakers cause trouble, PipeWire's echo-cancel module
+  and the sentence being spoken does not, playback is killed, the queue and
+  any later `say` of that reply are dropped, and it emits `interrupted` at
+  the reply's `speak`. If speakers cause trouble, PipeWire's echo-cancel module
   is the fix, not code.
 - **Listening is paused** (except for "stop") while Claude thinks or speaks,
   so Claude's voice is never transcribed as Paul's.
@@ -108,7 +114,7 @@ stdout, commands on stdin.
 ```
 helper → mod: ready | status{text} | segment{text} | speaking | spoke
               | interrupted | error{message}
-mod → helper: listen | pause | speak{text} | stop | exit
+mod → helper: listen | pause | say{text} | speak{text} | stop | exit
 ```
 
 ### Transcript file

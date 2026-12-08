@@ -1,47 +1,80 @@
 import type { Config } from './config.ts'
-import { splitSentences, stripMarkdown } from './speechText.ts'
+import { finishedSentences, splitSentences, stripMarkdown } from './speechText.ts'
 
-// Streams Kokoro's 24 kHz PCM into one pw-play, a sentence at a time, so
-// speech starts once the first sentence is ready.
+type Reply = { signal: AbortSignal; queue: Promise<void>; player?: Bun.Subprocess<'pipe', 'ignore', 'ignore'> }
+
+// Streams Kokoro's 24 kHz PCM into one pw-play per reply, a sentence at a
+// time, in order, so speech starts once the first sentence is written.
 export class Speaker {
-  private abort: AbortController | undefined
-  private player: ReturnType<typeof Bun.spawn> | undefined
+  private abort = new AbortController()
+  private reply: Reply | undefined // the reply Claude is still writing
+  private last: Promise<unknown> = Promise.resolve() // the reply before it, played to its end
+  private pending = '' // the sentence Claude is still writing
 
   constructor(private config: Config) {}
 
-  async speak(text: string, onSentence: (s: string) => void): Promise<'done' | 'stopped'> {
-    const abort = (this.abort = new AbortController())
-    const player = (this.player = Bun.spawn(
-      ['pw-play', '--raw', '--rate', '24000', '--channels', '1', '--format', 's16', '-'],
-      { stdin: 'pipe', stdout: 'ignore', stderr: 'ignore' },
-    ))
-    try {
+  // A piece of the reply as Claude writes it: each finished sentence is queued at once.
+  add(text: string, onSentence: (s: string) => void): void {
+    const [finished, rest] = finishedSentences(this.pending + text)
+    this.pending = rest
+    if (finished) this.queue(finished, onSentence)
+  }
+
+  // The rest of the reply: resolves once all of it has played, or was stopped.
+  end(text: string, onSentence: (s: string) => void): Promise<'done' | 'stopped'> {
+    this.queue(this.pending + text, onSentence)
+    this.pending = ''
+    const ended = this.finish(this.reply!)
+    this.reply = undefined
+    this.last = ended
+    return ended
+  }
+
+  // Stops what plays, drops what is queued and what still arrives before end().
+  stop(): void {
+    this.abort.abort()
+    this.abort = new AbortController()
+    this.pending = ''
+  }
+
+  private queue(text: string, onSentence: (s: string) => void): void {
+    const r = (this.reply ??= { signal: this.abort.signal, queue: this.last.then(() => {}, () => {}) })
+    r.queue = r.queue.then(async () => {
       for (const sentence of splitSentences(stripMarkdown(text))) {
+        if (r.signal.aborted) return
+        r.player ??= Bun.spawn(
+          ['pw-play', '--raw', '--rate', '24000', '--channels', '1', '--format', 's16', '-'],
+          { stdin: 'pipe', stdout: 'ignore', stderr: 'ignore', signal: r.signal },
+        )
         onSentence(sentence)
-        const r = await fetch(`${this.config.kokoroUrl}/audio/speech`, {
+        const res = await fetch(`${this.config.kokoroUrl}/audio/speech`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             model: this.config.model, voice: this.config.voice, speed: this.config.speed,
             input: sentence, response_format: 'pcm', stream: true,
           }),
-          signal: abort.signal,
+          signal: r.signal,
         })
-        if (!r.ok || !r.body) throw new Error(`Kokoro answered ${r.status}`)
-        for await (const chunk of r.body) await player.stdin!.write(chunk)
+        if (!res.ok || !res.body) throw new Error(`Kokoro answered ${res.status}`)
+        for await (const chunk of res.body) await r.player.stdin.write(chunk)
       }
-      player.stdin!.end()
-      await player.exited
-      return abort.signal.aborted ? 'stopped' : 'done'
-    } catch (error) {
-      if (abort.signal.aborted) return 'stopped'
-      player.kill()
-      throw error
-    }
+    })
+    r.queue.catch(() => {}) // a failure waits for finish() to report it, not crash the helper
   }
 
-  stop(): void {
-    this.abort?.abort()
-    this.player?.kill()
+  private async finish(r: Reply): Promise<'done' | 'stopped'> {
+    try {
+      await r.queue
+      if (r.player && !r.signal.aborted) {
+        r.player.stdin.end()
+        await r.player.exited
+      }
+      return r.signal.aborted ? 'stopped' : 'done'
+    } catch (error) {
+      if (r.signal.aborted) return 'stopped'
+      r.player?.kill()
+      throw error
+    }
   }
 }

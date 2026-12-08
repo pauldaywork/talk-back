@@ -49,6 +49,38 @@ test("Claude's answer is saved and spoken, then it listens", async () => {
   expect(statuses.at(-1)).toBe('listening')
 })
 
+test('the reply is said as Claude writes it, and the end speaks nothing twice', async () => {
+  await s.onHelper({ type: 'ready' })
+  s.onText('Hello. ')
+  s.onText('What is on your mind?')
+  expect(sent).toEqual([{ type: 'say', text: 'Hello. ' }, { type: 'say', text: 'What is on your mind?' }])
+  await s.onAnswer('Hello. What is on your mind?')
+  expect(sent.at(-1)).toEqual({ type: 'speak', text: '' }) // ends the reply: spoke follows
+  expect(files.get(OPEN)).toContain('**Claude:** Hello. What is on your mind?')
+  await s.onHelper({ type: 'spoke' })
+  expect(sent.at(-1)).toEqual({ type: 'listen' })
+  await s.onAnswer('Typed reply.') // nothing streamed this turn: spoken whole
+  expect(sent.at(-1)).toEqual({ type: 'speak', text: 'Typed reply.' })
+})
+
+test('a streamed turn that ends empty or aborted still ends the reply in the helper', async () => {
+  await s.onHelper({ type: 'ready' })
+  s.onText('Let me look.', true)
+  s.onText('Found it.', true) // the next block, after a tool call
+  expect(sent.slice(-2)).toEqual([{ type: 'say', text: 'Let me look.' }, { type: 'say', text: '\n\nFound it.' }])
+  await s.onAnswer('', true)
+  expect(sent.at(-1)).toEqual({ type: 'speak', text: '' })
+  expect(statuses.at(-1)).not.toBe('listening') // listens once the helper says spoke
+  await s.onHelper({ type: 'interrupted' })
+  expect(statuses.at(-1)).toBe('listening')
+})
+
+test('nothing is said while no session runs', () => {
+  s = new JournalSession({ send: m => { sent.push(m) } } as Effects, '/j')
+  s.onText('Hi. ')
+  expect(sent).toEqual([])
+})
+
 // Ready, greeted, and listening.
 async function listening() {
   await s.onHelper({ type: 'ready' })

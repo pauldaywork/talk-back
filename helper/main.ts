@@ -75,12 +75,20 @@ async function runMic() {
   }
 }
 
-async function say(text: string) {
+// A reply starts with its first piece; the band shows Speaking until it has all played.
+function startReply() {
+  if (mode === 'speaking') return
   mode = 'speaking'
   watch.reset()
   emit({ type: 'speaking' })
+}
+
+const onSentence = (s: string) => { speaking = s }
+
+async function endReply(text: string) {
+  startReply()
   try {
-    const how = await speaker.speak(text, s => { speaking = s })
+    const how = await speaker.end(text, onSentence)
     emit({ type: how === 'done' ? 'spoke' : 'interrupted' })
   } catch (error) {
     emit({ type: 'error', message: `Couldn't speak: ${(error as Error).message}` })
@@ -112,7 +120,8 @@ for await (const line of console) {
   const cmd = parseModLine(line)
   if (cmd?.type === 'listen') { listen.reset(); vad.reset(); silentMs = 0; hasSpoken = false; mode = 'listening' }
   else if (cmd?.type === 'pause') { if (mode === 'listening') mode = 'paused' } // never cut the stop check
-  else if (cmd?.type === 'speak') void say(cmd.text)
+  else if (cmd?.type === 'say') { startReply(); speaker.add(cmd.text, onSentence) }
+  else if (cmd?.type === 'speak') void endReply(cmd.text)
   else if (cmd?.type === 'stop') speaker.stop()
   else if (cmd?.type === 'exit') quit()
 }

@@ -12,7 +12,8 @@ export type HelperToMod =
 export type ModToHelper =
   | { type: 'listen' }
   | { type: 'pause' }
-  | { type: 'speak'; text: string }
+  | { type: 'say'; text: string } // a piece of the reply as Claude writes it
+  | { type: 'speak'; text: string } // the rest of the reply: spoke or interrupted follows
   | { type: 'stop' }
   | { type: 'exit' }
 
@@ -49,8 +50,8 @@ export function parseModLine(line: string): ModToHelper | null {
   switch (v?.type) {
     case 'listen': case 'pause': case 'stop': case 'exit':
       return { type: v.type }
-    case 'speak':
-      return hasText(v) ? { type: 'speak', text: v.text as string } : null
+    case 'say': case 'speak':
+      return hasText(v) ? { type: v.type, text: v.text as string } : null
     default:
       return null
   }

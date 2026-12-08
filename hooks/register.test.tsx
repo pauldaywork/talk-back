@@ -238,3 +238,43 @@ test('the first /journal installs the helper packages and makes ~/Journal', asyn
   expect(ran).toContainEqual(['bun', 'install', '--frozen-lockfile'])
   expect(opened).toBe(true)
 })
+
+test("during a session the main loop's text is said as it streams, unchanged", async ($, on) => {
+  const said: string[] = []
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('env.get', () => ({ value: '/home/paul' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('process.open', () => ({ value: {} }))
+  on('fs.exists', () => ({ value: true }))
+  on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
+  on('process.read', () => new Promise<never>(() => {}))
+  on('process.send', (_, e) => { said.push(e.text); return { value: undefined } })
+  const CHUNKS = [
+    { kind: 'thinking', index: 0, text: 'Hmm. ' },
+    { kind: 'text', index: 1, text: 'Hello. ' },
+    { kind: 'text', index: 1, text: 'How are' },
+  ] as const
+  on('turn.step', async function* (_, e) {
+    yield* CHUNKS
+    return { turnId: e.turnId, index: e.index, answer: 'Hello. How are', toolUses: [] } as never
+  })
+  const step = async (agentId?: string) => {
+    const got: unknown[] = []
+    const stream = $.turn.step({ turnId: 't1', index: 0, model: 'opus', messageCount: 1, agentId })
+    let r
+    while (!(r = await stream.next()).done) got.push(r.value)
+    expect(got).toEqual([...CHUNKS])
+    expect(r.value).toEqual({ turnId: 't1', index: 0, answer: 'Hello. How are', toolUses: [] }) // the step's result
+  }
+
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+  await step() // no session: nothing said
+  expect(said).toEqual([])
+  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  await step()
+  await step('a1') // a subagent's step is not said
+  expect(said.map(l => JSON.parse(l))).toEqual([
+    { type: 'say', text: 'Hello. ' }, { type: 'say', text: 'How are' },
+  ])
+})
