@@ -93,6 +93,25 @@ test("a short reply counts only straight after Claude's question", async () => {
   expect(submitted).toEqual([OPENING_PROMPT])
 })
 
+test('a long silence sends what was said, even without a question', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: 'I am not sure how to make sense of this.' })
+  expect(submitted).toEqual([OPENING_PROMPT])
+  await s.onHelper({ type: 'quiet' })
+  expect(submitted.at(-1)).toBe('I am not sure how to make sense of this.')
+  expect(sent).toEqual([{ type: 'pause' }])
+})
+
+test('a long silence with nothing said, or while Claude replies, sends nothing', async () => {
+  await listening()
+  await s.onHelper({ type: 'quiet' })
+  expect(submitted).toEqual([OPENING_PROMPT])
+  await s.onHelper({ type: 'segment', text: 'What now?' })
+  await s.onHelper({ type: 'segment', text: 'And then.' }) // heard while Claude thinks
+  await s.onHelper({ type: 'quiet' })
+  expect(submitted).toEqual([OPENING_PROMPT, 'What now?'])
+})
+
 test('words heard while Claude thinks are recorded, not sent', async () => {
   await listening()
   await s.onHelper({ type: 'segment', text: 'Any thoughts?' })

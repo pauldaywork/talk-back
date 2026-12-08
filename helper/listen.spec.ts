@@ -24,12 +24,13 @@ const silence = (seconds: number) => new Int16Array(16000 * seconds)
 // real helper (Silero, the 2 s pause, Parakeet) feeding the real session.
 // Claude's replies are scripted and not played, so the helper goes straight
 // back to listening after each one.
-test.if(live)('statements wait for a question, and a short answer to Claude is sent', async () => {
+test.if(live)('statements wait for a question or a long silence; a short answer to Claude is sent', async () => {
   const pcm = [
     silence(1), await say('Today was a long day.'), // after Claude's greeting question: still waits
     silence(2.5), await say('What do you think?'), // Paul's question: sent with the statement
     silence(3), await say('Yes.'), // after "Shall I save this?": sent
-    silence(3),
+    silence(3), await say('I suppose that is everything for now.'), // no question...
+    silence(7), // ...but 6 s of silence after it: sent
   ]
   const seconds = pcm.reduce((n, p) => n + p.length, 0) / 16000
   const file = `${tmpdir()}/talkback-mic-${process.pid}.pcm`
@@ -40,7 +41,7 @@ test.if(live)('statements wait for a question, and a short answer to Claude is s
   const p = Bun.spawn(['bun', `${import.meta.dir}/main.ts`], {
     stdin: 'pipe', stdout: 'pipe', env: { ...process.env, TALKBACK_MIC_PCM: file },
   })
-  const replies = ['Hi Paul. What is on your mind tonight?', 'That sounds tiring. Shall I save this?']
+  const replies = ['Hi Paul. What is on your mind tonight?', 'That sounds tiring. Shall I save this?', 'Saved.']
   const session: JournalSession = new JournalSession({
     // A scripted reply is "spoken" at once instead of played.
     send: msg => {
@@ -69,7 +70,7 @@ test.if(live)('statements wait for a question, and a short answer to Claude is s
         if (msg.type === 'segment') segments.push(msg.text)
         await session.onHelper(msg)
       }
-      if (submitted.length === 3) break
+      if (submitted.length === 4) break
     }
   } finally {
     clearTimeout(deadline)
@@ -78,6 +79,8 @@ test.if(live)('statements wait for a question, and a short answer to Claude is s
     await Bun.file(file).delete()
   }
 
-  expect(segments.map(s => s.toLowerCase())).toEqual(['today was a long day.', 'what do you think?', 'yes.'])
-  expect(submitted).toEqual([OPENING_PROMPT, `${segments[0]} ${segments[1]}`, segments[2]])
+  expect(segments.map(s => s.toLowerCase())).toEqual([
+    'today was a long day.', 'what do you think?', 'yes.', 'i suppose that is everything for now.',
+  ])
+  expect(submitted).toEqual([OPENING_PROMPT, `${segments[0]} ${segments[1]}`, segments[2], segments[3]])
 }, 120_000)

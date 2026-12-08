@@ -6,6 +6,10 @@ export type SegmenterOptions = {
 export const LISTEN: SegmenterOptions = {
   threshold: 0.5, silenceMs: 2000, minSpeechMs: 250, preRollMs: 300, maxMs: 600_000,
 }
+// However a thought ends, this much silence after it means Paul is done and
+// wants a reply; shorter pauses wait for a question.
+export const REPLY_AFTER_SILENCE_MS = 6000
+
 // While Claude speaks: short bursts, to catch "stop" quickly.
 export const STOP_WATCH: SegmenterOptions = {
   threshold: 0.5, silenceMs: 400, minSpeechMs: 150, preRollMs: 100, maxMs: 3000,

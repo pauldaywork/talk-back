@@ -67,18 +67,13 @@ export class JournalSession {
         this.heard.push(text)
         if (this.live) this.live.text += ` ${text}`
         else this.turns.push(this.live = { who: 'you', text })
-        if (!this.isReplying && shouldReply(this.heard.join(' '), this.isAnsweringClaude)) {
-          this.submitted = this.heard.join(' ')
-          this.heard = []
-          this.live = undefined
-          this.isReplying = true
-          this.isAnsweringClaude = false
-          this.fx.send({ type: 'pause' })
-          this.fx.setStatus({ kind: 'thinking' })
-          this.fx.submit(this.submitted)
-        }
+        if (!this.isReplying && shouldReply(this.heard.join(' '), this.isAnsweringClaude)) this.sendHeard()
         return this.record()
       }
+      case 'quiet':
+        // A long silence: whatever was said and is still waiting gets its reply.
+        if (!this.isReplying && this.heard.length > 0) this.sendHeard()
+        return
       case 'speaking':
         this.fx.setStatus({ kind: 'speaking' })
         return
@@ -150,6 +145,17 @@ export class JournalSession {
     this.fx.send({ type: 'exit' })
     this.isActive = false
     this.fx.setStatus({ kind: 'idle' })
+  }
+
+  private sendHeard(): void {
+    this.submitted = this.heard.join(' ')
+    this.heard = []
+    this.live = undefined
+    this.isReplying = true
+    this.isAnsweringClaude = false
+    this.fx.send({ type: 'pause' })
+    this.fx.setStatus({ kind: 'thinking' })
+    this.fx.submit(this.submitted)
   }
 
   private listen(): void {

@@ -125,8 +125,8 @@ Claude searches the folder it was started in.
 
 | You want to | Do this | What happens |
 | --- | --- | --- |
-| Think aloud | Just talk. Pause whenever. | Each stretch of speech is written to the entry after a 2 s pause. Claude stays quiet. |
-| Get a reply | End on a question, or a request such as "what do you think", "any thoughts", "tell me", "help me", "can you". Then pause 2 s. | Everything you said since Claude last spoke is sent as one turn. Claude answers aloud. |
+| Think aloud | Just talk. Pauses under 6 s are fine. | Each stretch of speech is written to the entry after a 2 s pause. Claude stays quiet. |
+| Get a reply | End on a question, or a request such as "what do you think", "any thoughts", "tell me", "help me", "can you", then pause 2 s. Or however you ended, stay silent for 6 s. | Everything you said since Claude last spoke is sent as one turn. Claude answers aloud. |
 | Answer Claude's question | Say it. A short answer of three words or fewer ("Yes.", "No thanks.") goes after the pause. | A longer answer is treated as thinking aloud: it waits until you ask something. |
 | Interrupt | Say "stop", or press the band's **Stop** button. | Claude stops talking and listens again. |
 | Look back | Ask: "what did I say about the move last month?" | Claude searches and reads earlier entries in `~/Journal`. |
@@ -200,7 +200,7 @@ a tool, `end_journal_session`, that Claude calls to save once you agree.
 **The helper** (`helper/`) is a Bun program the mod starts for the length of
 a session. It owns the microphone, the speakers and both containers. The two
 talk in JSON lines, one object per line: the helper sends `ready`, `segment`,
-`speaking`, `spoke`, `interrupted` and `error`; the mod sends `listen`,
+`speaking`, `spoke`, `interrupted`, `quiet` and `error`; the mod sends `listen`,
 `pause`, `speak`, `stop` and `exit`.
 
 **Hearing.** `pw-record` streams the default microphone at 16 kHz. Silero
@@ -210,7 +210,8 @@ and comes back as text: one `segment`.
 
 **Deciding.** The mod collects segments. When the last sentence heard ends in
 a question mark or contains a request phrase, it sends everything collected
-to Claude as your message. This rule is plain text matching, in
+to Claude as your message. If neither happens, the helper sends `quiet`
+after 6 s with no speech, and the mod sends what it has then. This rule is plain text matching, in
 `hooks/lib/turnRule.ts`.
 
 **Speaking.** Claude's reply is stripped of any markdown, split into
@@ -336,9 +337,10 @@ places. `silenceMs` in `LISTEN` in `helper/segmenter.ts` is the pause that
 ends a stretch of speech (2000 ms): raise it if you pause long mid-thought.
 `SHORT_ANSWER_WORDS` in `hooks/lib/turnRule.ts` is how long an answer to
 Claude's question may be and still go at once (3), and the request phrases
-are the `REQUESTS` list beside it. If Claude doesn't reply, end on a real
-question: the rule needs the question mark Parakeet writes, or one of the
-phrases.
+are the `REQUESTS` list beside it. `REPLY_AFTER_SILENCE_MS` in
+`helper/segmenter.ts` is the silence after which Claude replies however you
+ended (6000 ms): raise it if Claude jumps in while you gather your thoughts,
+lower it if you find yourself waiting.
 
 **"During a journal session Claude can only read ~/Journal."** A session is
 still running, and it denies every other tool. Type `/journal end`.
@@ -415,12 +417,13 @@ Specs sit beside the files they test, as `*.spec.ts`.
 - **English only.** The request phrases and "stop" are English words in the
   code, and the default voice is an English one.
 - **The turn rule reads words, not tone.** It can't tell a rhetorical
-  question from a real one, and a question Parakeet transcribes without its
-  question mark won't trigger a reply unless it holds a request phrase.
+  question from a real one. A question Parakeet transcribes without its
+  question mark, and with no request phrase, is answered only after the 6 s
+  silence.
 - **A plain goodbye may not be heard as one.** Nothing listens for
-  "goodbye": it reaches Claude under the same rule as everything else. Said
-  as a statement after other unsent words, it is written down and Claude
-  stays quiet. Ask ("can we stop there?") or press **End & save**.
+  "goodbye": it reaches Claude under the same rule as everything else, so a
+  plain "Goodbye." is answered only after the 6 s silence. Ask ("can we stop
+  there?") for a quicker end, or press **End & save**.
 - **No talking over Claude.** Apart from "stop", what you say while the band
   shows `Thinking…` or `Speaking` is not transcribed.
 - **"Stop" can be missed** when the sentence Claude is saying itself

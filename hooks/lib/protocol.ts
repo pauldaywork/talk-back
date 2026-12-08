@@ -6,6 +6,7 @@ export type HelperToMod =
   | { type: 'speaking' }
   | { type: 'spoke' }
   | { type: 'interrupted' }
+  | { type: 'quiet' } // a long silence after speech: reply to what was said
   | { type: 'error'; message: string }
 
 export type ModToHelper =
@@ -32,7 +33,7 @@ const hasText = (v: Record<string, unknown>) => typeof v.text === 'string'
 export function parseHelperLine(line: string): HelperToMod | null {
   const v = parse(line)
   switch (v?.type) {
-    case 'ready': case 'speaking': case 'spoke': case 'interrupted':
+    case 'ready': case 'speaking': case 'spoke': case 'interrupted': case 'quiet':
       return { type: v.type }
     case 'status': case 'segment':
       return hasText(v) ? { type: v.type, text: v.text as string } : null

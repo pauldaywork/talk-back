@@ -1,7 +1,7 @@
 import { encodeLine, type HelperToMod, parseModLine } from '../hooks/lib/protocol.ts'
 import { loadConfig } from './config.ts'
 import { micFrames } from './mic.ts'
-import { LISTEN, Segmenter, STOP_WATCH } from './segmenter.ts'
+import { LISTEN, REPLY_AFTER_SILENCE_MS, Segmenter, STOP_WATCH } from './segmenter.ts'
 import { ensureService, kokoroService, parakeetService } from './services.ts'
 import { Silero } from './silero.ts'
 import { Speaker } from './speaker.ts'
@@ -37,6 +37,11 @@ const listen = new Segmenter(LISTEN)
 const watch = new Segmenter(STOP_WATCH)
 const mic = new AbortController()
 
+// Transcriptions in the order they were said, so a later `quiet` follows them.
+let transcribing = Promise.resolve()
+let silentMs = 0
+let hasSpoken = false // since the last listen or quiet
+
 async function heardSegment(audio: Float32Array) {
   try {
     const text = await transcribe(audio, config)
@@ -57,7 +62,12 @@ async function runMic() {
     const p = await vad.probability(frame)
     if (mode === 'listening') {
       const audio = listen.push(frame, p)
-      if (audio) void heardSegment(audio) // keeps listening: the mod pauses on submit
+      if (audio) transcribing = transcribing.then(() => heardSegment(audio)) // keeps listening: the mod pauses on submit
+      if (p >= LISTEN.threshold) { silentMs = 0; hasSpoken = true }
+      else if (hasSpoken && (silentMs += 32) >= REPLY_AFTER_SILENCE_MS) {
+        hasSpoken = false
+        void transcribing.then(() => emit({ type: 'quiet' }))
+      }
     } else if (mode === 'speaking') {
       const audio = watch.push(frame, p)
       if (audio) void heardWhileSpeaking(audio)
@@ -100,7 +110,7 @@ emit({ type: 'ready' })
 
 for await (const line of console) {
   const cmd = parseModLine(line)
-  if (cmd?.type === 'listen') { listen.reset(); vad.reset(); mode = 'listening' }
+  if (cmd?.type === 'listen') { listen.reset(); vad.reset(); silentMs = 0; hasSpoken = false; mode = 'listening' }
   else if (cmd?.type === 'pause') { if (mode === 'listening') mode = 'paused' } // never cut the stop check
   else if (cmd?.type === 'speak') void say(cmd.text)
   else if (cmd?.type === 'stop') speaker.stop()

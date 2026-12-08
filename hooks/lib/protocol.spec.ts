@@ -6,6 +6,7 @@ test('a message round-trips as one line', () => {
   expect(line.endsWith('\n')).toBe(true)
   expect(line.slice(0, -1).includes('\n')).toBe(false)
   expect(parseHelperLine(line)).toEqual({ type: 'segment', text: 'Hello?' })
+  expect(parseHelperLine(encodeLine({ type: 'quiet' }))).toEqual({ type: 'quiet' })
 })
 
 test('junk and unknown types parse to null', () => {
