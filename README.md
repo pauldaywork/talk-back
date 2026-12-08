@@ -79,38 +79,40 @@ docker run --rm --gpus all ubuntu nvidia-smi   # Docker can see the GPU
 pw-record --rate 16000 /tmp/test.wav           # talk, Ctrl-C, then: pw-play /tmp/test.wav
 ```
 
-### 2. Install the plugin
+### 2. Run the setup script
 
 The repository is the plugin. It is private, so clone it, here to
-`~/Projects/talk-back`, and add that folder as a local marketplace:
+`~/Projects/talk-back`, and run `setup.sh`:
 
 ```bash
 cd ~/Projects/talk-back
-bun install
-claude plugin marketplace add ~/Projects/talk-back
-claude plugin install talk-back@talk-back-local
-mkdir -p ~/Journal
+./setup.sh            # or ./setup.sh --pull to download the voice images now
 ```
+
+It checks for everything above, installs the plugin from the clone as the
+local marketplace `talk-back-local`, makes `~/Journal`, and adds a
+`journal` command to `~/.bashrc`. It is safe to run again: the `.bashrc`
+lines sit between `# >>> talk-back >>>` markers and are replaced, not
+repeated.
 
 ### 3. First run
 
+Open a new terminal and type:
+
 ```bash
-cd ~/Journal && claude
+journal
 ```
 
-Then type `/journal`.
+That starts Claude in `~/Journal` with `/journal` already typed, and your
+shell stays in the folder it was in. Without the alias it is
+`cd ~/Journal && claude`, then `/journal`.
 
 The first time, the band above the prompt shows `Starting voice services…`
-for a while. The helper is pulling the Parakeet image (about 5 GB to
-download) and, if you don't already run Kokoro, its image too (about the
-same). It waits up to five minutes per service, then gives up with an error
-in the band; if your connection is slow, run `/journal` again once the pull
-has finished, or pull first:
-
-```bash
-docker pull ghcr.io/achetronic/parakeet:0.12.0-cuda
-docker pull ghcr.io/remsky/kokoro-fastapi-gpu:latest
-```
+for a while. Unless you ran `./setup.sh --pull`, the helper is pulling the
+Parakeet image (about 5 GB) and, if you don't already run Kokoro, its image
+too (about the same). It waits up to five minutes per service, then gives
+up with an error in the band; if your connection is slow, run
+`./setup.sh --pull` and try again.
 
 After that the containers stay up (`--restart unless-stopped`) and `/journal`
 starts in a few seconds. Claude greets you, the band shows `Listening`, and
@@ -399,6 +401,7 @@ talk-back/
 │   ├── speaker.ts           sentences to Kokoro to pw-play
 │   └── speechText.ts        markdown stripping, sentences, "stop"
 ├── models/silero_vad.onnx   the Silero model
+├── setup.sh                 checks, installs, adds the journal alias
 ├── types/index.d.ts         types the engine reads for the status band
 └── docs/superpowers/        the design spec and the implementation plan
 ```
