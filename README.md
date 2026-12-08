@@ -272,6 +272,24 @@ TALKBACK_LIVE=1 bun test ./helper # live tests: need both containers, make sound
 - `bun run helper` starts the helper by hand. Send it
   `{"type":"speak","text":"Hello."}` then `{"type":"exit"}`.
 
+**Latency log:** the helper appends one line per spoken turn to
+`~/.cache/talk-back/latency.log` (`$XDG_CACHE_HOME` if set). Timings only,
+never words:
+
+```text
+2026-12-09T10:00:00.900Z closed=2000 text=2180 asked=2185 first=3600 tts=3720 audio=4000 done=9000 spoke speech=4.2s reply=27ch
+```
+
+- The time is your last speech frame; each number is ms after it.
+- `closed`: the 2 s pause ended the stretch. `text`: Parakeet answered.
+  `asked`: the turn went to Claude. `first`: Claude's first words reached
+  the helper. `tts`: the first sentence went to Kokoro. `audio`: its first
+  sound came back. `done`: the reply finished (`spoke`) or was stopped
+  (`interrupted`).
+- `speech` is the last stretch's length, `reply` the reply's characters.
+- A stage that didn't happen is left out. The greeting and typed turns
+  aren't logged.
+
 **Use your own clone** (changes apply on the next Claude start):
 
 ```bash

@@ -1,5 +1,6 @@
 import { encodeLine, type HelperToMod, parseModLine } from '../hooks/lib/protocol.ts'
 import { loadConfig } from './config.ts'
+import { Latency, logLatency } from './latency.ts'
 import { micFrames } from './mic.ts'
 import { LISTEN, REPLY_AFTER_SILENCE_MS, Segmenter, STOP_WATCH } from './segmenter.ts'
 import { ensureService, kokoroService, parakeetService } from './services.ts'
@@ -32,7 +33,8 @@ try {
 }
 
 const vad = await Silero.create()
-const speaker = new Speaker(config)
+const latency = new Latency()
+const speaker = new Speaker(config, () => latency.mark('audio'))
 const listen = new Segmenter(LISTEN)
 const watch = new Segmenter(STOP_WATCH)
 const mic = new AbortController()
@@ -45,6 +47,7 @@ let hasSpoken = false // since the last listen or quiet
 async function heardSegment(audio: Float32Array) {
   try {
     const text = await transcribe(audio, config)
+    latency.mark('text')
     if (text) emit({ type: 'segment', text })
   } catch (error) {
     emit({ type: 'error', message: `Didn't catch that: ${(error as Error).message}` })
@@ -62,8 +65,11 @@ async function runMic() {
     const p = await vad.probability(frame)
     if (mode === 'listening') {
       const audio = listen.push(frame, p)
-      if (audio) transcribing = transcribing.then(() => heardSegment(audio)) // keeps listening: the mod pauses on submit
-      if (p >= LISTEN.threshold) { silentMs = 0; hasSpoken = true }
+      if (audio) {
+        latency.mark('closed', audio.length / 16000)
+        transcribing = transcribing.then(() => heardSegment(audio)) // keeps listening: the mod pauses on submit
+      }
+      if (p >= LISTEN.threshold) { silentMs = 0; hasSpoken = true; latency.mark('speech') }
       else if (hasSpoken && (silentMs += 32) >= REPLY_AFTER_SILENCE_MS) {
         hasSpoken = false
         void transcribing.then(() => emit({ type: 'quiet' }))
@@ -83,19 +89,21 @@ function startReply() {
   emit({ type: 'speaking' })
 }
 
-const onSentence = (s: string) => { speaking = s }
+const onSentence = (s: string) => { speaking = s; latency.mark('tts') }
 
 async function endReply(text: string) {
   startReply()
+  let how: 'spoke' | 'interrupted' = 'spoke'
   try {
-    const how = await speaker.end(text, onSentence)
-    emit({ type: how === 'done' ? 'spoke' : 'interrupted' })
+    if (await speaker.end(text, onSentence) === 'stopped') how = 'interrupted'
+    emit({ type: how })
   } catch (error) {
     emit({ type: 'error', message: `Couldn't speak: ${(error as Error).message}` })
     emit({ type: 'spoke' })
   } finally {
     mode = 'paused'
     speaking = ''
+    logLatency(latency.done(how))
   }
 }
 
@@ -118,10 +126,10 @@ emit({ type: 'ready' })
 
 for await (const line of console) {
   const cmd = parseModLine(line)
-  if (cmd?.type === 'listen') { listen.reset(); vad.reset(); silentMs = 0; hasSpoken = false; mode = 'listening' }
-  else if (cmd?.type === 'pause') { if (mode === 'listening') mode = 'paused' } // never cut the stop check
-  else if (cmd?.type === 'say') { startReply(); speaker.add(cmd.text, onSentence) }
-  else if (cmd?.type === 'speak') void endReply(cmd.text)
+  if (cmd?.type === 'listen') { latency.reset(); listen.reset(); vad.reset(); silentMs = 0; hasSpoken = false; mode = 'listening' }
+  else if (cmd?.type === 'pause') { latency.mark('asked'); if (mode === 'listening') mode = 'paused' } // never cut the stop check
+  else if (cmd?.type === 'say') { latency.mark('first', cmd.text.length); startReply(); speaker.add(cmd.text, onSentence) }
+  else if (cmd?.type === 'speak') { latency.mark('first', cmd.text.length); void endReply(cmd.text) }
   else if (cmd?.type === 'stop') speaker.stop()
   else if (cmd?.type === 'exit') quit()
 }

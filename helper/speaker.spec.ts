@@ -63,3 +63,11 @@ test('a reply already said in full ends with no player', async () => {
   expect(await new Speaker(config).end('', () => {})).toBe('done')
   expect(players.length).toBe(0)
 })
+
+test('onAudio is told as each piece of audio arrives from Kokoro', async () => {
+  let pieces = 0
+  const s = new Speaker(config, () => { pieces++ })
+  s.add('One. ', () => {})
+  expect(await s.end('Two.', () => {})).toBe('done')
+  expect(pieces).toBe(2)
+})

@@ -11,7 +11,7 @@ export class Speaker {
   private last: Promise<unknown> = Promise.resolve() // the reply before it, played to its end
   private pending = '' // the sentence Claude is still writing
 
-  constructor(private config: Config) {}
+  constructor(private config: Config, private onAudio = () => {}) {}
 
   // A piece of the reply as Claude writes it: each finished sentence is queued at once.
   add(text: string, onSentence: (s: string) => void): void {
@@ -57,7 +57,7 @@ export class Speaker {
           signal: r.signal,
         })
         if (!res.ok || !res.body) throw new Error(`Kokoro answered ${res.status}`)
-        for await (const chunk of res.body) await r.player.stdin.write(chunk)
+        for await (const chunk of res.body) { this.onAudio(); await r.player.stdin.write(chunk) }
       }
     })
     r.queue.catch(() => {}) // a failure waits for finish() to report it, not crash the helper

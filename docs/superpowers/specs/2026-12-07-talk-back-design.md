@@ -108,6 +108,11 @@ stdout, commands on stdin.
   is the fix, not code.
 - **Listening is paused** (except for "stop") while Claude thinks or speaks,
   so Claude's voice is never transcribed as Paul's.
+- **Latency log:** for each turn Paul's words asked for, the helper times
+  each stage from his last speech frame (segment closed, transcript back,
+  `pause`, first `say`, first sentence to Kokoro, its first audio, `spoke`)
+  and appends one line to `~/.cache/talk-back/latency.log`. Timings and
+  lengths only; a failed write is dropped.
 
 ### Messages
 
