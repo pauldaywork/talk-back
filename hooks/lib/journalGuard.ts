@@ -21,7 +21,7 @@ const globEscapes = (glob: string) =>
 export function isAllowedTool(
   tool: string, input: Record<string, unknown>, journalDir: string, cwd: string,
 ): boolean {
-  if (tool === END_TOOL || tool === `mcp__talk-back__${END_TOOL}`) return true
+  if (tool === END_TOOL || tool === `mcp__talk-back-journal__${END_TOOL}`) return true
   const target =
     tool === 'Read' ? input.file_path
     : tool === 'Grep' || tool === 'Glob' ? (input.path ?? cwd)

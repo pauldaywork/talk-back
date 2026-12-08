@@ -8,7 +8,7 @@ import { encodeLine, parseHelperLine } from './lib/protocol.ts'
 import { JournalSession } from './lib/session.ts'
 import { micList, parseMics } from './lib/mics.ts'
 
-const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as JournalStatus)
+const status = atom({ plugin: 'talk-back-journal', key: 'status' } as const, { kind: 'idle' } as JournalStatus)
 
 const LABEL: Record<JournalStatus['kind'], string> = {
   idle: '', starting: 'Starting voice services…', listening: '🎙 Listening',
@@ -88,7 +88,7 @@ async function prepare($: EngineInterface): Promise<void> {
 async function startSession($: EngineInterface): Promise<string | undefined> {
   const s = new JournalSession({
     send: msg => { if (token) void $.process.send({ token, text: encodeLine(msg) }) },
-    // asUser: the words are Paul's, not a message framed as the plugin's.
+    // asUser: the words are the user's, not a message framed as the plugin's.
     submit: text => { void $.prompt.submit({ text, asUser: true }) },
     write: (path, content) => $.fs.write(path, content),
     rename: (from, to) => $.fs.rename(from, to),
@@ -163,7 +163,7 @@ export const register: Register = on => {
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
-      description: 'Save and end the voice journal session. Call only after Paul agrees to save.',
+      description: 'Save and end the voice journal session. Call only after the user agrees to save.',
       isDeferred: false,
       inputSchema: {
         type: 'object',

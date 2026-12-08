@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 const BAND = {
-  plugin: 'talk-back',
+  plugin: 'talk-back-journal',
   component: 'AbovePrompt',
   props: {
     hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 80,
@@ -14,7 +14,7 @@ const TYPED = { origin: { kind: 'composer' }, presentation: { isFullscreen: fals
 test('/journal is registered, and the tool guard is off while idle', async ($, on) => {
   const commands: string[] = []
   on('command.register', (_, e) => { commands.push(e.name); return { value: { command: e.name } } })
-  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back-journal__${e.name}` } }))
   on('env.get', () => ({ value: '/home/paul' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.call', () => ({ result: {} }))
@@ -44,7 +44,7 @@ test('the band shows a stored status', async ($, on) => {
 
 test('while a session runs, Claude may only read ~/Journal', async ($, on) => {
   on('command.register', (_, e) => ({ value: { command: e.name } }))
-  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back-journal__${e.name}` } }))
   on('env.get', () => ({ value: '/home/paul' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('process.open', () => ({ value: {} }))
@@ -63,7 +63,7 @@ test('while a session runs, Claude may only read ~/Journal', async ($, on) => {
 
 test('when the helper stream fails, the session ends and the guard lifts', async ($, on) => {
   on('command.register', (_, e) => ({ value: { command: e.name } }))
-  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back-journal__${e.name}` } }))
   on('env.get', () => ({ value: '/home/paul' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   let fail = (_: Error) => {}
@@ -88,7 +88,7 @@ test('when the helper stream fails, the session ends and the guard lifts', async
   expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).deny).toBeUndefined()
 })
 
-for (const listed of ['end_journal_session', 'mcp__talk-back__end_journal_session']) {
+for (const listed of ['end_journal_session', 'mcp__talk-back-journal__end_journal_session']) {
   test(`the end tool saves at tool.call, with no permission check, listed as ${listed}`, async ($, on) => {
     const files = new Map<string, string>()
     let checks = 0
@@ -111,7 +111,7 @@ for (const listed of ['end_journal_session', 'mcp__talk-back__end_journal_sessio
     await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
     await $.command.run({ command: 'journal', ...TYPED, args: '' })
     // The types spell only the mcp__ name; the engine may list it bare.
-    const ran = await $.tool.call({ tool: listed as `mcp__talk-back__${string}`, title: 'Calm', summary: 'You talked.', tags: ['mood/calm'] })
+    const ran = await $.tool.call({ tool: listed as `mcp__talk-back-journal__${string}`, title: 'Calm', summary: 'You talked.', tags: ['mood/calm'] })
     expect(checks).toBe(0) // answered ahead of the permission check
     const path = [...files.keys()][0]!
     expect(path).toMatch(/^\/home\/paul\/Journal\/\d{4}-\d\d-\d\d \d{4} Calm\.md$/)
@@ -123,7 +123,7 @@ for (const listed of ['end_journal_session', 'mcp__talk-back__end_journal_sessio
 test('a slash command is not written into the entry', async ($, on) => {
   const files = new Map<string, string>()
   on('command.register', (_, e) => ({ value: { command: e.name } }))
-  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back-journal__${e.name}` } }))
   on('env.get', () => ({ value: '/home/paul' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('process.open', () => ({ value: {} }))
@@ -153,7 +153,7 @@ const runs: { argv?: string[]; init?: { env?: Record<string, string> } }[] = []
 function micHarness(on: Parameters<Parameters<typeof test>[1]>[1], store: Map<string, unknown>) {
   const opened: { env?: Record<string, string> }[] = []
   on('command.register', (_, e) => ({ value: { command: e.name } }))
-  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back-journal__${e.name}` } }))
   on('env.get', () => ({ value: '/home/paul' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('store.get', (_, e) => ({ value: store.get(e.key) }))
@@ -221,7 +221,7 @@ test('/journal mic test records through the chosen mic and toasts the verdict', 
 test('the first /journal installs the helper packages and makes ~/Journal', async ($, on) => {
   const ran: string[][] = []
   on('command.register', (_, e) => ({ value: { command: e.name } }))
-  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back-journal__${e.name}` } }))
   on('env.get', () => ({ value: '/home/paul' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('store.get', () => ({ value: undefined }))

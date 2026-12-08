@@ -1,6 +1,10 @@
 {
-  "name": "talk-back",
+  "name": "talk-back-journal",
   "version": "0.1.0",
   "description": "A hands-free spoken journal: talk, hear Claude answer, saved to ~/Journal.",
+  "author": {
+    "name": "Paul Day"
+  },
+  "license": "MIT",
   "types": "./types/index.d.ts"
 }

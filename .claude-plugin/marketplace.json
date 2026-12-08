@@ -1,7 +1,14 @@
 {
-  "name": "talk-back-local",
-  "owner": { "name": "Paul" },
+  "name": "pauldaywork",
+  "owner": {
+    "name": "Paul Day"
+  },
+  "description": "Paul Day's Claude Code mods.",
   "plugins": [
-    { "name": "talk-back", "source": "./", "description": "A hands-free spoken journal in Claude Code." }
+    {
+      "name": "talk-back-journal",
+      "source": "./",
+      "description": "A hands-free spoken journal in Claude Code."
+    }
   ]
 }

@@ -27,7 +27,7 @@ const silence = (seconds: number) => new Int16Array(16000 * seconds)
 test.if(live)('statements wait for a question or a long silence; a short answer to Claude is sent', async () => {
   const pcm = [
     silence(1), await say('Today was a long day.'), // after Claude's greeting question: still waits
-    silence(2.5), await say('What do you think?'), // Paul's question: sent with the statement
+    silence(2.5), await say('What do you think?'), // the user's question: sent with the statement
     silence(3), await say('Yes.'), // after "Shall I save this?": sent
     silence(3), await say('I suppose that is everything for now.'), // no question...
     silence(7), // ...but 6 s of silence after it: sent
@@ -41,7 +41,7 @@ test.if(live)('statements wait for a question or a long silence; a short answer 
   const p = Bun.spawn(['bun', `${import.meta.dir}/main.ts`], {
     stdin: 'pipe', stdout: 'pipe', env: { ...process.env, TALKBACK_MIC_PCM: file },
   })
-  const replies = ['Hi Paul. What is on your mind tonight?', 'That sounds tiring. Shall I save this?', 'Saved.']
+  const replies = ['Hi. What is on your mind tonight?', 'That sounds tiring. Shall I save this?', 'Saved.']
   const session: JournalSession = new JournalSession({
     // A scripted reply is "spoken" at once instead of played.
     send: msg => {

@@ -1,4 +1,5 @@
-// Adapted from herdr-speak's strip_markdown (itself from privateer-speak, MIT).
+// Adapted from herdr-speak's strip_markdown, itself from privateer-speak's
+// stripMarkdown (src/distill.ts, MIT, (c) 2026 Patrick (zahnno)).
 // A safety net: the system prompt already asks for plain speech.
 export function stripMarkdown(text: string): string {
   return text

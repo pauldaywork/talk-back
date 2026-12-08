@@ -79,7 +79,7 @@ test("a short answer to Claude's question is sent after the pause", async () => 
   expect(submitted.at(-1)).toBe('Yes.')
 })
 
-test("a longer answer to Claude's question still waits for Paul's question", async () => {
+test("a longer answer to Claude's question still waits for the user's question", async () => {
   await listening()
   await s.onAnswer('What is on your mind tonight?')
   await s.onHelper({ type: 'spoke' })

@@ -11,7 +11,7 @@ const REQUESTS = [
 ]
 
 // "Yes.", "No thanks.", "Go ahead.": a reply to Claude's question, not the
-// start of a long thought, which still waits for Paul's own question.
+// start of a long thought, which still waits for the user's own question.
 const SHORT_ANSWER_WORDS = 3
 
 // shortcut: words and "?" only, no tone of voice; try a smart-turn model if

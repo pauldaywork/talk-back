@@ -81,16 +81,14 @@ pw-record --rate 16000 /tmp/test.wav           # talk, Ctrl-C, then: pw-play /tm
 
 ### 2. Install the plugin
 
-The repository is its own plugin marketplace. It is private, so your GitHub
-account needs access to it, and `git` on this machine needs to be able to
-clone it. Then:
+The repository is its own plugin marketplace, `pauldaywork`:
 
 ```bash
 claude plugin marketplace add pauldaywork/talk-back
-claude plugin install talk-back@talk-back-local
+claude plugin install talk-back-journal@pauldaywork
 ```
 
-`claude plugin marketplace update talk-back-local` fetches new versions
+`claude plugin marketplace update pauldaywork` fetches new versions
 later.
 
 ### 3. First run
@@ -135,7 +133,7 @@ the clone as the marketplace in place of GitHub:
 ```bash
 git clone git@github.com:pauldaywork/talk-back.git ~/Projects/talk-back
 claude plugin marketplace add ~/Projects/talk-back
-claude plugin install talk-back@talk-back-local
+claude plugin install talk-back-journal@pauldaywork
 ```
 
 After that the containers stay up (`--restart unless-stopped`) and `/journal`
@@ -424,7 +422,7 @@ and stdout, so `{"type":"speak","text":"Hello."}` followed by
 talk-back/
 ├── .claude-plugin/
 │   ├── plugin.json          the plugin manifest
-│   └── marketplace.json     the local marketplace, talk-back-local
+│   └── marketplace.json     the marketplace, pauldaywork
 ├── hooks/
 │   ├── hooks.json           names register.tsx as the mod
 │   ├── register.tsx         /journal, the band, the tool guard, the save tool
@@ -485,3 +483,13 @@ Specs sit beside the files they test, as `*.spec.ts`.
   closed after ten minutes, and a sound shorter than a quarter of a second
   is dropped.
 - **One session at a time.** A second `/journal` while one runs is refused.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Two parts come from other MIT projects:
+
+- `models/silero_vad.onnx` is the [Silero VAD](https://github.com/snakers4/silero-vad)
+  model, Copyright (c) 2020-present Silero Team, MIT licensed.
+- The markdown stripping in `helper/speechText.ts` is adapted from
+  [privateer-speak](https://pi.dev/packages/privateer-speak) by Patrick
+  (zahnno), MIT licensed, by way of herdr-speak.

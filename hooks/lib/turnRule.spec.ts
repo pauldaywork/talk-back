@@ -20,7 +20,7 @@ test.each([
   ['Yes.', true],
   ['No thanks.', true],
   ['Yes, go ahead.', true],
-  ['Today was a long day.', false], // a longer answer still waits for Paul's question
+  ['Today was a long day.', false], // a longer answer still waits for the user's question
   ['Well, I suppose so, yes.', false],
   ['Today was long. What do you think?', true], // the usual rule still applies
 ])('answering Claude: %p → %p', (heard, expected) => {

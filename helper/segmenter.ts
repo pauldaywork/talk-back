@@ -2,11 +2,11 @@ export type SegmenterOptions = {
   threshold: number; silenceMs: number; minSpeechMs: number; preRollMs: number; maxMs: number
 }
 
-// Paul's turn: a 2 s pause ends a stretch of speech.
+// The user's turn: a 2 s pause ends a stretch of speech.
 export const LISTEN: SegmenterOptions = {
   threshold: 0.5, silenceMs: 2000, minSpeechMs: 250, preRollMs: 300, maxMs: 600_000,
 }
-// However a thought ends, this much silence after it means Paul is done and
+// However a thought ends, this much silence after it means the user is done and
 // wants a reply; shorter pauses wait for a question.
 export const REPLY_AFTER_SILENCE_MS = 6000
 
