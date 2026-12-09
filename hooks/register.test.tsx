@@ -19,8 +19,8 @@ test('/talk-back is registered, and the tool guard is off while idle', async ($,
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.call', () => ({ result: {} }))
 
-  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
-  expect(commands).toContain('talk-back')
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+  expect(commands).toContain('journal')
 
   const ran = await $.tool.call({ tool: 'Bash', command: 'ls' })
   expect(ran.deny).toBeUndefined()
@@ -42,7 +42,7 @@ test('the band shows a stored status', async ($, on) => {
   }
 })
 
-test('while a session runs, Claude may only read ~/Journal', async ($, on) => {
+test('while a session runs, Claude may only read ./.conversations', async ($, on) => {
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
   on('env.get', () => ({ value: '/home/paul' }))
@@ -54,11 +54,12 @@ test('while a session runs, Claude may only read ~/Journal', async ($, on) => {
   on('tool.call', () => ({ result: {} }))
 
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
-  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: '' })).text).toContain('/home/paul/Journal')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: '' })).text).toContain('/home/paul/Projects/.conversations')
 
-  expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).deny).toContain('~/Journal')
+  expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).deny).toContain('.conversations')
   expect((await $.tool.call({ tool: 'Read', file_path: '/home/paul/.ssh/id_ed25519' })).deny).toBeDefined()
-  expect((await $.tool.call({ tool: 'Read', file_path: '/home/paul/Journal/a.md' })).deny).toBeUndefined()
+  expect((await $.tool.call({ tool: 'Read', file_path: '/home/paul/Journal/a.md' })).deny).toBeDefined() // the old folder is no longer read
+  expect((await $.tool.call({ tool: 'Read', file_path: '/home/paul/Projects/.conversations/a.md' })).deny).toBeUndefined()
 })
 
 test('when the helper stream fails, the session ends and the guard lifts', async ($, on) => {
@@ -114,7 +115,7 @@ for (const listed of ['end_journal_session', 'mcp__talk-back__end_journal_sessio
     const ran = await $.tool.call({ tool: listed as `mcp__talk-back__${string}`, title: 'Calm', summary: 'You talked.', tags: ['mood/calm'] })
     expect(checks).toBe(0) // answered ahead of the permission check
     const path = [...files.keys()][0]!
-    expect(path).toMatch(/^\/home\/paul\/Journal\/\d{4}-\d\d-\d\d \d{4} Calm\.md$/)
+    expect(path).toMatch(/^\/home\/paul\/Projects\/\.conversations\/\d{4}-\d\d-\d\d \d{4} Calm\.md$/)
     expect(files.get(path)).toContain('# Calm')
     expect(ran.result).toBe(`Saved to ${path}. Now say a one-sentence goodbye.`)
   })
@@ -174,7 +175,7 @@ function micHarness(on: Parameters<Parameters<typeof test>[1]>[1], store: Map<st
 test('/talk-back mic lists the mics, and a pick is kept and used', async ($, on) => {
   const store = new Map<string, unknown>()
   const opened = micHarness(on, store)
-  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
 
   const list = (await $.command.run({ command: 'talk-back', ...TYPED, args: 'mic' })).text
   expect(list).toContain('1. Stereo Microphone')
@@ -191,7 +192,7 @@ test('/talk-back mic lists the mics, and a pick is kept and used', async ($, on)
 test('/talk-back voice lists the voices, and a pick is kept and used', async ($, on) => {
   const store = new Map<string, unknown>()
   const opened = micHarness(on, store)
-  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
 
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'voice' })).text).toContain('ryan ✓, sohee')
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'voice Sohee' })).text).toContain('speak as sohee')
@@ -207,7 +208,7 @@ test('an unplugged mic falls back to the system default, with a toast', async ($
   const opened = micHarness(on, store)
   const toasts: string[] = []
   on('ui.toast', (_, e) => { toasts.push(String((e as { text?: string }).text ?? JSON.stringify(e))); return { value: undefined } })
-  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
   await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
   expect(opened.at(-1)?.env).toEqual({})
   expect(toasts.join()).toContain("isn't plugged in")
@@ -218,7 +219,7 @@ test('/talk-back mic test records through the chosen mic and toasts the verdict'
   micHarness(on, store)
   const toasts: string[] = []
   on('ui.toast', (_, e) => { toasts.push(String((e as { text?: string }).text ?? JSON.stringify(e))); return { value: undefined } })
-  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
 
   const reply = (await $.command.run({ command: 'talk-back', ...TYPED, args: 'mic test' })).text
   expect(reply).toContain('Recording for 4 seconds')
@@ -232,7 +233,7 @@ test('/talk-back mic test records through the chosen mic and toasts the verdict'
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'mic test' })).text).toContain('holding the mic')
 })
 
-test('the first /talk-back installs the helper packages and makes ~/Journal', async ($, on) => {
+test('the first /talk-back installs the helper packages and makes ./.conversations', async ($, on) => {
   const ran: string[][] = []
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
@@ -245,10 +246,10 @@ test('the first /talk-back installs the helper packages and makes ~/Journal', as
   on('process.open', () => { opened = true; return { value: {} } })
   on('process.read', () => new Promise<never>(() => {}))
 
-  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: '' })).text).toContain('first run')
   for (let i = 0; i < 50 && !opened; i++) await new Promise(r => setTimeout(r, 10))
-  expect(ran).toContainEqual(['mkdir', '-p', '/home/paul/Journal'])
+  expect(ran).toContainEqual(['mkdir', '-p', '/home/paul/Projects/.conversations'])
   expect(ran).toContainEqual(['bun', 'install', '--frozen-lockfile'])
   expect(opened).toBe(true)
 })

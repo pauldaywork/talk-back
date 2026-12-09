@@ -89,7 +89,7 @@ async function micTest($: EngineInterface) {
 // A marketplace install is only the repository: the helper's packages come later.
 const isInstalled = ($: EngineInterface) => $.fs.exists(`${$.plugin.root}/node_modules/onnxruntime-node`)
 
-// Makes ~/Journal and installs the helper's packages, once, on the first /talk-back.
+// Makes ./.conversations and installs the helper's packages, once, on the first /talk-back.
 async function prepare($: EngineInterface): Promise<void> {
   await $.process.run(['mkdir', '-p', journalDir])
   if (await isInstalled($)) return
@@ -173,7 +173,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     cwd = e.cwd
-    journalDir = `${await $.env.get('HOME')}/Journal`
+    journalDir = `${e.cwd}/.conversations`
     await $.command.register({
       name: 'talk-back', description: 'Start a spoken journal session (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice)',
       argumentHint: '[end | mic [number | test] | voice [ryan | sohee]]',
@@ -247,7 +247,7 @@ export const register: Register = on => {
       return { result: `Saved to ${path}. Now say a one-sentence goodbye.` }
     }
     if (!session?.isActive || isAllowedTool(e.tool, e, journalDir, cwd)) return next(e)
-    return { deny: 'During a journal session Claude can only read ~/Journal.' }
+    return { deny: 'During a journal session Claude can only read .conversations in this folder.' }
   }).catch(($, e, next) => (next.called ? next(e) : { deny: 'talk-back: its guard failed.' }))
 
   // Claude's reply is said sentence by sentence as it is written, not after the turn.

@@ -17,7 +17,7 @@ const globEscapes = (glob: string) =>
   glob.startsWith('/') || glob.startsWith('~') || glob.split('/').includes('..')
 
 // shortcut: spellings only, no symlink resolution; the model is the only
-// caller here, so a link out of ~/Journal is not a threat worth stat calls.
+// caller here, so a link out of .conversations is not a threat worth stat calls.
 export function isAllowedTool(
   tool: string, input: Record<string, unknown>, journalDir: string, cwd: string,
 ): boolean {
