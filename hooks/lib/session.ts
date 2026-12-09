@@ -140,7 +140,7 @@ export class JournalSession {
 
   async finish(header: Header): Promise<void> {
     if (this.turns.length > 0) await this.saveHeader(header) // nothing said: no entry
-    await this.close()
+    this.close()
   }
 
   transcriptText(): string {
@@ -151,15 +151,15 @@ export class JournalSession {
     if (this.isActive) this.fx.send({ type: 'stop' })
   }
 
-  private async close(): Promise<void> {
+  private close(): void {
     this.fx.send({ type: 'exit' })
     this.isActive = false
     this.fx.setStatus({ kind: 'idle' })
   }
 
   // Claude's reply is over: after the goodbye the session ends, otherwise the user's turn.
-  private replyDone(): Promise<void> | void {
-    return this.isEnding ? this.close() : this.listen()
+  private replyDone(): void {
+    this.isEnding ? this.close() : this.listen()
   }
 
   private sendHeard(): void {

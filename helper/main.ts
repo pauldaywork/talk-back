@@ -1,5 +1,6 @@
 import { encodeLine, type HelperToMod, parseModLine } from '../hooks/lib/protocol.ts'
 import { loadConfig } from './config.ts'
+import { FRAME_MS } from './frames.ts'
 import { Latency, logLatency } from './latency.ts'
 import { micFrames } from './mic.ts'
 import { LISTEN, REPLY_AFTER_SILENCE_MS, Segmenter, STOP_WATCH } from './segmenter.ts'
@@ -71,7 +72,7 @@ async function runMic() {
         transcribing = transcribing.then(() => heardSegment(audio)) // keeps listening: the mod pauses on submit
       }
       if (p >= LISTEN.threshold) { silentMs = 0; hasSpoken = true; latency.mark('speech') }
-      else if (hasSpoken && (silentMs += 32) >= REPLY_AFTER_SILENCE_MS) {
+      else if (hasSpoken && (silentMs += FRAME_MS) >= REPLY_AFTER_SILENCE_MS) {
         hasSpoken = false
         void transcribing.then(() => emit({ type: 'quiet' }))
       }

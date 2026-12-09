@@ -1,3 +1,5 @@
+import { FRAME_MS } from './frames.ts'
+
 export type SegmenterOptions = {
   threshold: number; silenceMs: number; minSpeechMs: number; preRollMs: number; maxMs: number
 }
@@ -21,7 +23,7 @@ export class Segmenter {
   private speechFrames = 0
   private silentFrames = 0
 
-  constructor(private o: SegmenterOptions, private frameMs = 32) {}
+  constructor(private o: SegmenterOptions) {}
 
   reset(): void {
     this.pre = []; this.seg = []; this.speechFrames = 0; this.silentFrames = 0
@@ -33,7 +35,7 @@ export class Segmenter {
     if (this.seg.length === 0) {
       if (!isSpeech) {
         this.pre.push(frame)
-        if (this.pre.length > this.o.preRollMs / this.frameMs) this.pre.shift()
+        if (this.pre.length > this.o.preRollMs / FRAME_MS) this.pre.shift()
         return null
       }
       this.seg = [...this.pre, frame]
@@ -44,9 +46,9 @@ export class Segmenter {
     }
     this.seg.push(frame)
     if (isSpeech) { this.speechFrames++; this.silentFrames = 0 } else this.silentFrames++
-    const isTooLong = this.seg.length * this.frameMs >= this.o.maxMs
-    if (this.silentFrames * this.frameMs < this.o.silenceMs && !isTooLong) return null
-    const isLongEnough = this.speechFrames * this.frameMs >= this.o.minSpeechMs
+    const isTooLong = this.seg.length * FRAME_MS >= this.o.maxMs
+    if (this.silentFrames * FRAME_MS < this.o.silenceMs && !isTooLong) return null
+    const isLongEnough = this.speechFrames * FRAME_MS >= this.o.minSpeechMs
     const out = this.seg
     this.reset()
     return isLongEnough ? concat(out) : null

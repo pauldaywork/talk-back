@@ -51,8 +51,9 @@ async function chooseMic($: EngineInterface, pick: string): Promise<string> {
 }
 
 // The chosen mic for the helper, unless it is unplugged: then the system default.
+// Never throws: a mic problem never blocks the session.
 async function micEnv($: EngineInterface): Promise<Record<string, string>> {
-  const chosen = await stored($, MIC_KEY)
+  const chosen = await stored($, MIC_KEY).catch(() => undefined)
   if (!chosen) return {}
   const mics = await listMics($).then(r => r.mics, () => undefined)
   if (!mics || mics.some(m => m.name === chosen)) return { TALKBACK_MIC_TARGET: chosen } // !mics: can't tell, try it
@@ -108,7 +109,7 @@ async function chooseTone($: EngineInterface, pick: string): Promise<string> {
 
 // Records, plays back and reports levels from the mic a session would use.
 async function micTest($: EngineInterface) {
-  const env = await micEnv($).catch(() => ({}))
+  const env = await micEnv($)
   const r = await $.process.run(['bun', `${$.plugin.root}/helper/micTest.ts`], { env, timeoutMs: 15000 })
   if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `exit ${r.exitCode}`)
   const { peakDb, rmsDb, verdict } = JSON.parse(r.stdout.trim().split('\n').pop()!)
@@ -158,11 +159,11 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
   let opened: { token: Child }
   try {
     await prepare($)
-    const env = await micEnv($).catch(() => ({})) // a mic problem never blocks the session
+    const env = await micEnv($)
     const voice = await stored($, VOICE_KEY).catch(() => undefined)
-    if (voice) Object.assign(env, { TALKBACK_VOICE: voice })
+    if (voice) env.TALKBACK_VOICE = voice
     const tone = await stored($, TONE_KEY).catch(() => undefined)
-    if (tone && Object.hasOwn(TONES, tone)) Object.assign(env, { TALKBACK_INSTRUCTIONS: TONES[tone] })
+    if (tone && Object.hasOwn(TONES, tone)) env.TALKBACK_INSTRUCTIONS = TONES[tone]
     opened = await $.process.open({ argv: ['bun', `${$.plugin.root}/helper/main.ts`], cwd: $.plugin.root, env })
   } catch (err) {
     const message = `The voice helper did not start: ${String(err)}.`

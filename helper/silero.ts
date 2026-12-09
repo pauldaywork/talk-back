@@ -1,6 +1,7 @@
 import * as ort from 'onnxruntime-node'
+import { FRAME } from './frames.ts'
 
-const CHUNK = 512
+const CHUNK = FRAME
 const CONTEXT = 64 // 16 kHz; the official OnnxWrapper prepends it to each chunk
 
 export class Silero {

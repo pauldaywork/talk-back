@@ -1,7 +1,10 @@
+export const FRAME = 512 // samples per frame: Silero's chunk at 16 kHz
+export const FRAME_MS = 32
+
 // Turns s16le PCM bytes, arriving in any chunk size, into float frames.
 export class FrameSplitter {
   private pending = new Uint8Array(0)
-  constructor(private frameSize = 512) {}
+  constructor(private frameSize = FRAME) {}
 
   push(bytes: Uint8Array): Float32Array[] {
     const all = new Uint8Array(this.pending.length + bytes.length)
