@@ -240,7 +240,7 @@ docker run -d --name parakeet --restart unless-stopped --gpus all \
 | "Didn't catch that" toast | Say it again. If it keeps happening, check `docker logs parakeet`. |
 | Claude stops itself mid-reply | The mic heard "stop" from the speakers. Use headphones. |
 | Claude replies too early or late | Change the timing settings above. |
-| "Claude can only read .conversations" | A session is still running. Type `/talk-back end`. |
+| "Claude can only read …/.conversations" | A session is still running. Type `/talk-back end`. |
 
 **Bluetooth headset mode** (music mode has no mic):
 
@@ -261,6 +261,7 @@ pactl set-card-profile bluez_card.XX_XX_XX_XX_XX_XX headset-head-unit   # a2dp-s
 - You can't talk over Claude, except to say "stop".
 - "Stop" is ignored if Claude is saying "stop" at that moment.
 - A symlink inside `.conversations` that points elsewhere is followed.
+- talk-back refuses to start if `.conversations` itself is a symlink.
 - One session at a time.
 
 ## Development

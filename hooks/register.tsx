@@ -91,6 +91,10 @@ const isInstalled = ($: EngineInterface) => $.fs.exists(`${$.plugin.root}/node_m
 
 // Makes ./.conversations and installs the helper's packages, once, on the first /talk-back.
 async function prepare($: EngineInterface): Promise<void> {
+  // A cloned repo could ship .conversations as a link to somewhere private.
+  if ((await $.process.run(['test', '!', '-L', journalDir])).exitCode !== 0) {
+    throw new Error(`${journalDir} is a symlink; talk-back only writes to a real folder.`)
+  }
   await $.process.run(['mkdir', '-p', journalDir])
   if (await isInstalled($)) return
   const ran = await $.process
@@ -247,7 +251,7 @@ export const register: Register = on => {
       return { result: `Saved to ${path}. Now say a one-sentence goodbye.` }
     }
     if (!session?.isActive || isAllowedTool(e.tool, e, journalDir, cwd)) return next(e)
-    return { deny: 'During a journal session Claude can only read .conversations in this folder.' }
+    return { deny: `During a journal session Claude can only read ${journalDir}.` }
   }).catch(($, e, next) => (next.called ? next(e) : { deny: 'talk-back: its guard failed.' }))
 
   // Claude's reply is said sentence by sentence as it is written, not after the turn.

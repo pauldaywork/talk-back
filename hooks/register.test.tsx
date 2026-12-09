@@ -60,6 +60,35 @@ test('while a session runs, Claude may only read ./.conversations', async ($, on
   expect((await $.tool.call({ tool: 'Read', file_path: '/home/paul/.ssh/id_ed25519' })).deny).toBeDefined()
   expect((await $.tool.call({ tool: 'Read', file_path: '/home/paul/Journal/a.md' })).deny).toBeDefined() // the old folder is no longer read
   expect((await $.tool.call({ tool: 'Read', file_path: '/home/paul/Projects/.conversations/a.md' })).deny).toBeUndefined()
+  expect((await $.tool.call({ tool: 'Grep', pattern: 'move' })).deny).toBeDefined() // no path means the parent folder
+  expect((await $.tool.call({ tool: 'Grep', pattern: 'move', path: '.conversations' })).deny).toBeUndefined()
+})
+
+test('a symlinked .conversations stops the session before anything is written', async ($, on) => {
+  const ran: string[][] = []
+  const writes: string[] = []
+  let opened = false
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+  on('env.get', () => ({ value: '/home/paul' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('store.get', () => ({ value: undefined }))
+  on('fs.exists', () => ({ value: true }))
+  on('fs.write', (_, e) => { writes.push(e.path); return { value: undefined } })
+  on('process.run', (_, e) => {
+    ran.push([...e.argv])
+    return { value: { exitCode: e.argv[0] === 'test' ? 1 : 0, stdout: '', stderr: '' } }
+  })
+  on('process.open', () => { opened = true; return { value: {} } })
+  on('process.read', () => new Promise<never>(() => {}))
+  on('state.set', (_, e, next) => next(e))
+
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+  expect((await $.command.run({ command: 'journal', ...TYPED, args: '' })).text).toContain('is a symlink')
+  await new Promise(r => setTimeout(r, 50)) // the status write is not awaited
+  expect(opened).toBe(false)
+  expect(ran.some(a => a[0] === 'mkdir')).toBe(false)
+  expect(writes).toEqual([])
 })
 
 test('when the helper stream fails, the session ends and the guard lifts', async ($, on) => {
