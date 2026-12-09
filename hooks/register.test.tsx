@@ -253,7 +253,7 @@ test('/talk-back tone lists the tones, and a pick is kept and used', async ($, o
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
 
   const list = (await $.command.run({ command: 'talk-back', ...TYPED, args: 'tone' })).text
-  expect(list).toContain('Conversation: warm ✓, calm, gentle, quiet, bright, steady')
+  expect(list).toContain('Personal: warm ✓, calm, gentle, quiet, bright, steady')
   expect(list).toContain('Work: brisk, focused, coach')
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'tone Quiet' })).text).toContain('speak in the quiet tone')
   expect(store.get('tone')).toBe('quiet')
