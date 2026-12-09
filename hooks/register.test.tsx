@@ -232,6 +232,25 @@ test('/talk-back voice lists the voices, and a pick is kept and used', async ($,
   expect(opened.at(-1)?.env).toEqual({ TALKBACK_VOICE: 'sohee' })
 })
 
+test('/talk-back tone lists the tones, and a pick is kept and used', async ($, on) => {
+  const store = new Map<string, unknown>()
+  const opened = micHarness(on, store)
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+
+  const list = (await $.command.run({ command: 'talk-back', ...TYPED, args: 'tone' })).text
+  expect(list).toContain('Journal: warm ✓, calm, gentle, quiet, bright, steady')
+  expect(list).toContain('Work: brisk, focused, coach')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'tone Quiet' })).text).toContain('speak in the quiet tone')
+  expect(store.get('tone')).toBe('quiet')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'tone' })).text).toContain('quiet ✓')
+  const unknown = (await $.command.run({ command: 'talk-back', ...TYPED, args: 'tone shouty' })).text
+  expect(unknown).toContain('There is no tone shouty')
+  expect(unknown).toContain('Work: brisk')
+
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
+  expect(opened.at(-1)?.env).toEqual({ TALKBACK_INSTRUCTIONS: 'Speak softly and slowly, in a hushed, soothing tone.' })
+})
+
 test('an unplugged mic falls back to the system default, with a toast', async ($, on) => {
   const store = new Map<string, unknown>([['mic', 'usb.headset']])
   const opened = micHarness(on, store)

@@ -72,6 +72,35 @@ async function chooseVoice($: EngineInterface, pick: string): Promise<string> {
   return `${pick ? `There is no voice ${pick}. ` : ''}Voices: ${list}. Pick one with /talk-back voice <name>.`
 }
 
+const TONE_KEY = 'tone'
+// TTS instructions only; Claude's words and prompts don't change. warm is the helper's default.
+const JOURNAL_TONES: Record<string, string> = {
+  warm: 'Speak in a warm, gentle, unhurried tone.',
+  calm: 'Speak in a calm, relaxed, peaceful tone, slowly and evenly.',
+  gentle: 'Speak gently and kindly, with tender, patient care.',
+  quiet: 'Speak softly and slowly, in a hushed, soothing tone.',
+  bright: 'Speak in a light, cheerful, friendly tone.',
+  steady: 'Speak in a grounded, steady, reassuring tone.',
+}
+const WORK_TONES: Record<string, string> = {
+  brisk: 'Speak clearly and efficiently, at a brisk, confident pace.',
+  focused: 'Speak in a calm, neutral, measured tone, with even pacing.',
+  coach: 'Speak in an upbeat, encouraging, energetic tone.',
+}
+const TONES = { ...JOURNAL_TONES, ...WORK_TONES }
+
+// `/talk-back tone` shows the tones; `/talk-back tone <name>` picks one.
+async function chooseTone($: EngineInterface, pick: string): Promise<string> {
+  const chosen = ((await $.store.get(TONE_KEY)) as string | undefined) ?? 'warm'
+  const name = pick.toLowerCase()
+  if (Object.hasOwn(TONES, name)) {
+    await $.store.set(TONE_KEY, name)
+    return `talk-back will speak in the ${name} tone. It takes effect at the next /talk-back.`
+  }
+  const list = (tones: Record<string, string>) => Object.keys(tones).map(t => `${t}${t === chosen ? ' ✓' : ''}`).join(', ')
+  return `${pick ? `There is no tone ${pick}. ` : ''}Journal: ${list(JOURNAL_TONES)}. Work: ${list(WORK_TONES)}. Pick one with /talk-back tone <name>.`
+}
+
 // Records, plays back and reports levels from the mic a session would use.
 async function micTest($: EngineInterface) {
   const env = await micEnv($).catch(() => ({}))
@@ -127,6 +156,8 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
     const env = await micEnv($).catch(() => ({})) // a mic problem never blocks the session
     const voice = (await $.store.get(VOICE_KEY).catch(() => undefined)) as string | undefined
     if (voice) Object.assign(env, { TALKBACK_VOICE: voice })
+    const tone = (await $.store.get(TONE_KEY).catch(() => undefined)) as string | undefined
+    if (tone && Object.hasOwn(TONES, tone)) Object.assign(env, { TALKBACK_INSTRUCTIONS: TONES[tone] })
     opened = await $.process.open({ argv: ['bun', `${$.plugin.root}/helper/main.ts`], cwd: $.plugin.root, env })
   } catch (err) {
     const message = `The voice helper did not start: ${String(err)}.`
@@ -179,8 +210,8 @@ export const register: Register = on => {
     cwd = e.cwd
     journalDir = `${e.cwd}/.conversations`
     await $.command.register({
-      name: 'talk-back', description: 'Start a spoken journal session (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice)',
-      argumentHint: '[end | mic [number | test] | voice [ryan | sohee]]',
+      name: 'talk-back', description: 'Start a spoken journal session (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice; /talk-back tone picks the speaking tone)',
+      argumentHint: '[end | mic [number | test] | voice [ryan | sohee] | tone [name]]',
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
@@ -208,6 +239,7 @@ export const register: Register = on => {
       return { text: 'Recording for 4 seconds — speak now…' }
     }
     if (verb === 'voice') return { text: await chooseVoice($, pick) }
+    if (verb === 'tone') return { text: await chooseTone($, pick) }
     if (verb === 'mic') {
       return { text: await chooseMic($, pick).catch(err => `Couldn't list the mics: ${String(err)}`) }
     }

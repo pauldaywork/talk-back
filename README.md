@@ -113,6 +113,7 @@ alias. `--pull` also downloads the images.
 | Pick the mic | `/talk-back mic` lists mics. `/talk-back mic 2` picks one. `0` = system default. |
 | Test the mic | `/talk-back mic test` records 4 s, plays it back, and says if it's too quiet. |
 | Pick the voice | `/talk-back voice` lists voices. `/talk-back voice sohee` picks one; the default is `ryan`. |
+| Pick the tone | `/talk-back tone` lists tones. `/talk-back tone quiet` picks one; the default is `warm`. Takes effect at the next `/talk-back`. |
 
 **Band buttons:** click them, or press Ctrl+X, Tab to the button, then Enter.
 
@@ -181,8 +182,21 @@ flowchart LR
 
 **Voice:** Qwen3-TTS 1.7B CustomVoice through
 [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp). Pick `ryan` or
-`sohee` with `/talk-back voice`. Each sentence is sent with the instruction
-"Speak in a warm, gentle, unhurried tone." (in `helper/config.ts`).
+`sohee` with `/talk-back voice`. Each sentence is sent with the instruction of the tone picked with
+`/talk-back tone` (the table is in `hooks/register.tsx`). The tone changes
+only how the voice sounds, not what Claude says.
+
+| Tone | For | Instruction |
+| --- | --- | --- |
+| `warm` (default) | Journalling | Speak in a warm, gentle, unhurried tone. |
+| `calm` | Settling a busy mind | Speak in a calm, relaxed, peaceful tone, slowly and evenly. |
+| `gentle` | Tender or vulnerable topics | Speak gently and kindly, with tender, patient care. |
+| `quiet` | Late-night wind-down | Speak softly and slowly, in a hushed, soothing tone. |
+| `bright` | Morning pages, gratitude | Speak in a light, cheerful, friendly tone. |
+| `steady` | Hard feelings, venting | Speak in a grounded, steady, reassuring tone. |
+| `brisk` | Work: stand-ups, briefings | Speak clearly and efficiently, at a brisk, confident pace. |
+| `focused` | Work: thinking a problem through | Speak in a calm, neutral, measured tone, with even pacing. |
+| `coach` | Work: prepping a talk or hard conversation | Speak in an upbeat, encouraging, energetic tone. |
 
 **Containers:** the helper uses any healthy server on these ports, then a
 container with these names, and otherwise creates one:
