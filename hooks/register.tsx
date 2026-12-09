@@ -4,10 +4,10 @@ import type { Child, EngineInterface, Register } from 'claude-code'
 import type { JournalStatus } from '../types'
 import { END_TOOL, isAllowedTool } from './lib/journalGuard.ts'
 import { HEADER_SYSTEM_PROMPT, JOURNAL_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
-import { encodeLine, parseHelperLine } from './lib/protocol.ts'
+import { encodeLine, parseHelperLine } from '../shared/protocol.ts'
 import { JournalSession } from './lib/session.ts'
 import { micList, parseMics } from './lib/mics.ts'
-import { JOURNAL_TONES, TONES, VOICES, WORK_TONES } from './lib/voices.ts'
+import { JOURNAL_TONES, TONES, VOICES, WORK_TONES } from '../shared/voices.ts'
 
 const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as JournalStatus)
 

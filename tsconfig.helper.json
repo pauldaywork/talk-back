@@ -8,5 +8,5 @@
     "strict": true,
     "types": ["bun"]
   },
-  "include": ["helper", "hooks/lib"]
+  "include": ["helper", "hooks/lib", "shared"]
 }

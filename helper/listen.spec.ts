@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { parseHelperLine } from '../hooks/lib/protocol.ts'
+import { parseHelperLine } from '../shared/protocol.ts'
 import { OPENING_PROMPT } from '../hooks/lib/prompts.ts'
 import { JournalSession } from '../hooks/lib/session.ts'
 import { tmpdir } from 'node:os'

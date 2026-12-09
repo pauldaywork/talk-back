@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "bun test ./helper ./hooks/lib && claude plugin test .",
+    "test": "bun test ./helper ./hooks/lib ./shared && claude plugin test .",
     "helper": "bun helper/main.ts"
   },
   "dependencies": {

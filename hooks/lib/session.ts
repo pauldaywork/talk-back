@@ -1,5 +1,5 @@
 import type { JournalStatus } from './status.ts'
-import type { HelperToMod, ModToHelper } from './protocol.ts'
+import type { HelperToMod, ModToHelper } from '../../shared/protocol.ts'
 import { OPENING_PROMPT } from './prompts.ts'
 import { type Header, type Turn, entryFileName, renderEntry } from './transcript.ts'
 import { asksQuestion, shouldReply } from './turnRule.ts'

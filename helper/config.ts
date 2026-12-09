@@ -1,4 +1,4 @@
-import { TONES, VOICES } from '../hooks/lib/voices.ts'
+import { TONES, VOICES } from '../shared/voices.ts'
 
 export type Config = {
   ttsUrl: string; model: string; voice: string; instructions: string; parakeetUrl: string

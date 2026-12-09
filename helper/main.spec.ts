@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { parseHelperLine } from '../hooks/lib/protocol.ts'
+import { parseHelperLine } from '../shared/protocol.ts'
 
 // Starts the real helper: needs both servers, the mic and speakers.
 test.if(process.env.TALKBACK_LIVE === '1')('ready, say, speak, spoke, exit', async () => {

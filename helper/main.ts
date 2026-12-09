@@ -1,4 +1,4 @@
-import { encodeLine, type HelperToMod, parseModLine } from '../hooks/lib/protocol.ts'
+import { encodeLine, type HelperToMod, parseModLine } from '../shared/protocol.ts'
 import { loadConfig } from './config.ts'
 import { FRAME_MS } from './frames.ts'
 import { Latency, logLatency } from './latency.ts'

@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'bun:test'
-import type { ModToHelper } from './protocol.ts'
+import type { ModToHelper } from '../../shared/protocol.ts'
 import { OPENING_PROMPT, parseHeader } from './prompts.ts'
 import { type Effects, JournalSession } from './session.ts'
 import type { JournalStatus } from './status.ts'

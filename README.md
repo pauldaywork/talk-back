@@ -183,7 +183,7 @@ flowchart LR
 **Voice:** Qwen3-TTS 1.7B CustomVoice through
 [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp). Pick `ryan` or
 `sohee` with `/talk-back voice`. Each sentence is sent with the instruction of the tone picked with
-`/talk-back tone` (the table is in `hooks/lib/voices.ts`). The tone changes
+`/talk-back tone` (the table is in `shared/voices.ts`). The tone changes
 only how the voice sounds, not what Claude says.
 
 | Tone | For | Instruction |
@@ -326,7 +326,8 @@ claude plugin install talk-back@pauldaywork
 ```text
 .claude-plugin/    plugin and marketplace manifests
 hooks/             the mod: /talk-back, the band, the tool guard
-  lib/             session, reply rule, prompts, entry format, mic list, voices
+  lib/             session, reply rule, prompts, entry format, mic list
+shared/            used by both: the mod–helper protocol, voices and tones
 helper/            the helper: mic, Silero, Parakeet, Qwen3-TTS, speakers
 models/            the Silero model
 types/             state types for the band
