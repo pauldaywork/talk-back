@@ -180,7 +180,7 @@ const PW_DUMP = JSON.stringify([
 
 // A session-start harness with a store and a pw-dump to answer from.
 const runs: { argv?: string[]; init?: { env?: Record<string, string> } }[] = []
-function micHarness(on: Parameters<Parameters<typeof test>[1]>[1], store: Map<string, unknown>) {
+function micHarness(on: Parameters<Parameters<typeof test>[1]>[1], store: Map<string, unknown>, pwDumpFails = false) {
   const opened: { env?: Record<string, string> }[] = []
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
@@ -192,6 +192,7 @@ function micHarness(on: Parameters<Parameters<typeof test>[1]>[1], store: Map<st
   on('process.run', (_, e) => {
     const run = e as { argv?: string[]; init?: { env?: Record<string, string> } }
     runs.push(run)
+    if (pwDumpFails && run.argv?.[0] === 'pw-dump') throw new Error('no pipewire')
     const mic = run.argv?.[0] === 'bun' ? '{"peakDb":-35,"rmsDb":-48,"verdict":"quiet"}\n' : PW_DUMP
     return { value: { exitCode: 0, stdout: mic, stderr: '' } }
   })
@@ -340,4 +341,11 @@ test("during a session the main loop's text is said as it streams, unchanged", a
   expect(said.map(l => JSON.parse(l))).toEqual([
     { type: 'say', text: 'Hello. ' }, { type: 'say', text: 'How are' },
   ])
+})
+
+test("when the mics can't be listed, the chosen mic is still tried", async ($, on) => {
+  const opened = micHarness(on, new Map<string, unknown>([['mic', 'usb.headset']]), true)
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
+  expect(opened.at(-1)?.env).toEqual({ TALKBACK_MIC_TARGET: 'usb.headset' })
 })

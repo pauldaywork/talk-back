@@ -54,8 +54,8 @@ async function chooseMic($: EngineInterface, pick: string): Promise<string> {
 async function micEnv($: EngineInterface): Promise<Record<string, string>> {
   const chosen = await stored($, MIC_KEY)
   if (!chosen) return {}
-  const { mics } = await listMics($).catch(() => ({ mics: [{ name: chosen, label: '' }] })) // can't tell: try it
-  if (mics.some(m => m.name === chosen)) return { TALKBACK_MIC_TARGET: chosen }
+  const mics = await listMics($).then(r => r.mics, () => undefined)
+  if (!mics || mics.some(m => m.name === chosen)) return { TALKBACK_MIC_TARGET: chosen } // !mics: can't tell, try it
   $.ui.toast("The mic you chose isn't plugged in, so the system default is used.")
   return {}
 }
