@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Optional extras for talk-back, which installs as a plugin (see README):
-# checks what it needs and adds a `journal` command to ~/.bashrc.
+# checks what it needs and adds a `talk-back` command to ~/.bashrc.
 # Safe to run again. --pull also downloads the two voice images (~10 GB).
 set -euo pipefail
 
@@ -44,4 +44,4 @@ else
   echo "The first session downloads the voice images and the voice model; run with --pull to do it now."
 fi
 
-echo "Done. Type: journal"
+echo "Done. Type: talk-back"
