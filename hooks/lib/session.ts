@@ -121,15 +121,20 @@ export class JournalSession {
       if (hasSaid) return this.fx.send({ type: 'speak', text: '' }) // the helper ends the reply: spoke follows
       return this.isEnding ? this.close() : this.listen()
     }
+    this.fx.send({ type: 'speak', text: hasSaid ? '' : text }) // all of it was said as it streamed
+    if (this.isEnding) return // the goodbye is spoken, not journal text
     this.turns.push({ who: 'claude', text })
     this.live = undefined
     this.isAnsweringClaude = asksQuestion(text)
-    this.fx.send({ type: 'speak', text: hasSaid ? '' : text }) // all of it was said as it streamed
     await this.record()
   }
 
   async saveHeader(header: Header): Promise<string> {
     this.header = header
+    // The save question and its answer are not journal text.
+    const last = this.turns.findLastIndex(t => t.who === 'claude')
+    if (last >= 0 && /shall i save this\?/i.test(this.turns[last].text)) this.turns.length = last
+    this.live = undefined
     await this.save()
     const name = entryFileName(this.startedAt, header.title)
     const titled = `${this.journalDir}/${name}`

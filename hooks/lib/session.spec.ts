@@ -234,12 +234,31 @@ test('ending through the tool saves the header, speaks goodbye, then exits', asy
   expect(files.has(OPEN)).toBe(false)
   expect(files.get(path)).toContain('# Rough day')
   await s.onAnswer('Goodnight.')
-  expect(files.get(path)).toContain('**Claude:** Goodnight.')
+  expect(files.get(path)).not.toContain('Goodnight.') // spoken, not saved
   expect(sent.at(-1)).toEqual({ type: 'speak', text: 'Goodnight.' })
   await s.onHelper({ type: 'spoke' })
   expect(sent.at(-1)).toEqual({ type: 'exit' })
   expect(s.isActive).toBe(false)
   expect(statuses.at(-1)).toBe('idle')
+})
+
+test('the save question and its answer are left out of the entry', async () => {
+  await listening()
+  await s.onPrompt('I might come back to this.')
+  await s.onAnswer('Sounds good. Shall I save this?')
+  await s.onPrompt('yes')
+  const path = await s.saveHeader({ title: 'Later', summary: '', tags: [] })
+  const entry = files.get(path)!
+  expect(entry).toContain('**You:** I might come back to this.')
+  expect(entry).not.toContain('Shall I save')
+  expect(entry).not.toContain('yes')
+})
+
+test('without the save question nothing is cut', async () => {
+  await listening()
+  await s.onPrompt('Save this, please.')
+  const path = await s.saveHeader({ title: 'Kept', summary: '', tags: [] })
+  expect(files.get(path)).toContain('**You:** Save this, please.')
 })
 
 test('End & save writes the header and exits at once', async () => {

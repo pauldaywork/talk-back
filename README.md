@@ -108,7 +108,7 @@ alias. `--pull` also downloads the images.
 | Answer Claude | Up to three words ("Yes.") gets a reply after 2 s. Longer answers wait as usual. |
 | Interrupt | Say "stop", or press **Stop**. |
 | Look back | Ask "what did I say about the move last month?" |
-| Finish | Say "Can we stop there?" Claude asks "Shall I save this?" Say "Yes." |
+| Finish | Say "Can we stop there?" Claude asks "Shall I save this?" Say "Yes." The question, your yes and the goodbye stay out of the entry. |
 | Finish now | Press **End & save**, or type `/talk-back end`. |
 | Pick the mic | `/talk-back mic` lists mics. `/talk-back mic 2` picks one. `0` = system default. |
 | Test the mic | `/talk-back mic test` records 4 s, plays it back, and says if it's too quiet. |
