@@ -9,6 +9,7 @@ export type Effects = {
   submit(text: string): void
   write(path: string, content: string): Promise<void>
   rename(from: string, to: string): Promise<void>
+  remove(path: string): Promise<void>
   exists(path: string): Promise<boolean>
   notice(text: string): void
   setStatus(status: ConversationStatus): void
@@ -27,6 +28,7 @@ export class ConversationSession {
   private isReady = false
   private isReplying = false // Claude thinks or speaks: segments are only recorded
   private isEnding = false
+  private isHandingOver = false // a new entry began: Claude's next reply invites the topic, in neither entry
   private lastError: string | undefined // the helper's last word, if an error
   private isAnsweringClaude = false // Claude's last reply ended with a question
   private hasSaid = false // this turn's text went to the helper as Claude wrote it
@@ -111,12 +113,14 @@ export class ConversationSession {
     this.hasSaid = false
     const isGreeting = this.isGreeting
     this.isGreeting = false // only the first answer, even an aborted one
+    const isHandover = this.isHandingOver
+    this.isHandingOver = false
     if (isAborted || !text.trim()) {
       if (hasSaid) return this.fx.send({ type: 'speak', text: '' }) // the helper ends the reply: spoke follows
       return this.replyDone()
     }
     this.fx.send({ type: 'speak', text: hasSaid ? '' : text }) // all of it was said as it streamed
-    if (this.isEnding) return // the goodbye is spoken, not conversation text
+    if (this.isEnding || isHandover) return // the goodbye or handover is spoken, not conversation text
     this.isAnsweringClaude = asksQuestion(text)
     if (isGreeting) return // the greeting is spoken, not conversation text
     this.turns.push({ who: 'claude', text })
@@ -125,13 +129,19 @@ export class ConversationSession {
   }
 
   // isEndRequest: the user's last turn only asks to end or save, as Claude judged it.
-  async saveHeader(header: Header, isEndRequest = false): Promise<string> {
-    this.header = header
+  // isNewTopic: the voice goes on and the next words start a new entry.
+  async saveHeader(header: Header, isEndRequest = false, isNewTopic = false): Promise<string> {
     // The save question and its answer, or a bare request to end, are not conversation text.
     const last = this.turns.findLastIndex(t => t.who === 'claude')
     if (last >= 0 && /shall i save this\?/i.test(this.turns[last].text)) this.turns.length = last
     else if (isEndRequest && this.turns.at(-1)?.who === 'you') this.turns.pop()
     this.live = undefined
+    if (isNewTopic && !this.turns.some(t => t.who === 'you')) {
+      if (this.path) await this.fx.remove(this.path) // nothing said: no entry
+      this.newEntry()
+      return ''
+    }
+    this.header = header
     await this.save()
     const name = entryFileName(this.startedAt, header.title)
     const titled = `${this.conversationDir}/${name}`
@@ -140,8 +150,10 @@ export class ConversationSession {
       await this.fx.rename(this.path, next)
       this.path = next
     }
-    this.isEnding = true
-    return this.path
+    const path = this.path
+    if (isNewTopic) this.newEntry()
+    else this.isEnding = true
+    return path
   }
 
   async finish(header: Header): Promise<void> {
@@ -161,6 +173,16 @@ export class ConversationSession {
     this.fx.send({ type: 'exit' })
     this.isActive = false
     this.fx.setStatus({ kind: 'idle' })
+  }
+
+  // The helper keeps running; only the entry starts over.
+  private newEntry(): void {
+    this.startedAt = this.fx.now()
+    this.path = ''
+    this.header = undefined
+    this.turns = []
+    this.live = undefined
+    this.isHandingOver = true
   }
 
   // Claude's reply is over: after the goodbye the session ends, otherwise the user's turn.

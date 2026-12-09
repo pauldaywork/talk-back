@@ -12,20 +12,23 @@ let lastStatus: ConversationStatus
 let messages: string[]
 let notices: string[]
 let failWrites: boolean
+let clock: Date
 let s: ConversationSession
 
 beforeEach(() => {
   sent = []; submitted = []; files = new Map(); statuses = []; messages = []; notices = []
   failWrites = false
+  clock = new Date(2026, 11, 7, 21, 30)
   const fx: Effects = {
     send: m => { sent.push(m) },
     submit: t => { submitted.push(t) },
     write: async (p, c) => { if (failWrites) throw new Error('disk full'); files.set(p, c) },
     rename: async (a, b) => { files.set(b, files.get(a)!); files.delete(a) },
+    remove: async p => { files.delete(p) },
     exists: async p => files.has(p),
     notice: t => { notices.push(t) },
     setStatus: st => { lastStatus = st; statuses.push(st.kind); if (st.kind === 'error') messages.push(st.message) },
-    now: () => new Date(2026, 11, 7, 21, 30),
+    now: () => clock,
   }
   s = new ConversationSession(fx, '/j')
   s.start()
@@ -353,4 +356,53 @@ test("the helper's set-up progress shows while starting, and not once ready", as
   await s.onHelper({ type: 'ready' })
   await s.onHelper({ type: 'status', text: 'late' })
   expect(lastStatus).toEqual({ kind: 'thinking' })
+})
+
+test('a new topic saves this entry and the next words go to a new one, with the helper running', async () => {
+  await listening()
+  await s.onPrompt('I felt calm today.')
+  await s.onAnswer('That sounds good.')
+  await s.onPrompt('Can we change topic?')
+  clock = new Date(2026, 11, 7, 21, 45)
+  const path = await s.saveHeader({ title: 'Calm', summary: 'You talked.', tags: ['mood/calm'] }, true, true)
+  expect(path).toBe('/j/2026-12-07 2130 Calm.md')
+  expect(files.get(path)).toContain('# Calm')
+  expect(files.get(path)).toContain('**You:** I felt calm today.')
+  expect(files.get(path)).not.toContain('change topic')
+  await s.onAnswer("Saved. What's next?")
+  await s.onHelper({ type: 'spoke' })
+  expect(sent.at(-1)).toEqual({ type: 'listen' })
+  expect(statuses.at(-1)).toBe('listening')
+  expect(sent).not.toContainEqual({ type: 'exit' })
+  expect(s.isActive).toBe(true)
+  await s.onHelper({ type: 'segment', text: 'Work has been busy.' })
+  const next = '/j/2026-12-07 2145.md' // its own start time
+  expect(files.get(next)).toContain('**You:** Work has been busy.')
+  expect(files.get(next)).not.toContain("What's next") // the handover is in neither entry
+  expect(files.get(next)).not.toContain('# Calm')
+  expect(files.get(path)).not.toContain('Work has been busy')
+  expect(files.get(path)).not.toContain("What's next")
+})
+
+test('a new topic with nothing said leaves no entry', async () => {
+  await listening() // the greeting is written
+  await s.onHelper({ type: 'segment', text: 'Can we change topic?' }) // written as it is said
+  expect(files.size).toBe(1)
+  expect(await s.saveHeader({ title: 'Empty', summary: '', tags: [] }, true, true)).toBe('')
+  expect(files.size).toBe(0)
+  await s.onAnswer("What's next?")
+  await s.onHelper({ type: 'spoke' })
+  expect(statuses.at(-1)).toBe('listening')
+  expect(await s.saveHeader({ title: 'Empty', summary: '', tags: [] }, true, true)).toBe('') // twice in a row
+  expect(files.size).toBe(0)
+})
+
+test('an aborted handover does not swallow the next reply', async () => {
+  await listening()
+  await s.onPrompt('I felt calm today.')
+  await s.saveHeader({ title: 'Calm', summary: '', tags: [] }, false, true)
+  await s.onAnswer('', true)
+  await s.onPrompt('Tell me about work.')
+  await s.onAnswer('Work sounds busy.')
+  expect(files.get('/j/2026-12-07 2130.md')).toContain('**Claude:** Work sounds busy.')
 })
