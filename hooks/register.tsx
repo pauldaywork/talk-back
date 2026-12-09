@@ -322,7 +322,7 @@ export const register: Register = on => {
     const { Box, Button, Text } = $.ui.resolve(e)
     return (
       <Box>
-        <Text>{st.kind === 'error' ? `⚠ ${st.message}` : LABEL[st.kind]} </Text>
+        <Text>{st.kind === 'error' ? `⚠ ${st.message}` : st.kind === 'starting' && st.text ? st.text : LABEL[st.kind]} </Text>
         {st.kind === 'speaking' && (
           <Button key="stop" label="Stop" onPress={() => session?.stop()} />
         )}

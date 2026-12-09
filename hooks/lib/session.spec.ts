@@ -2,11 +2,13 @@ import { beforeEach, expect, test } from 'bun:test'
 import type { ModToHelper } from './protocol.ts'
 import { OPENING_PROMPT, parseHeader } from './prompts.ts'
 import { type Effects, JournalSession } from './session.ts'
+import type { JournalStatus } from './status.ts'
 
 let sent: ModToHelper[]
 let submitted: string[]
 let files: Map<string, string>
 let statuses: string[]
+let lastStatus: JournalStatus
 let messages: string[]
 let notices: string[]
 let failWrites: boolean
@@ -22,7 +24,7 @@ beforeEach(() => {
     rename: async (a, b) => { files.set(b, files.get(a)!); files.delete(a) },
     exists: async p => files.has(p),
     notice: t => { notices.push(t) },
-    setStatus: st => { statuses.push(st.kind); if (st.kind === 'error') messages.push(st.message) },
+    setStatus: st => { lastStatus = st; statuses.push(st.kind); if (st.kind === 'error') messages.push(st.message) },
     now: () => new Date(2026, 11, 7, 21, 30),
   }
   s = new JournalSession(fx, '/j')
@@ -317,4 +319,12 @@ test('a start-up error shows in the status and names the exit, with no entry', a
   await s.onHelperExit()
   expect(messages.at(-1)).toBe('Parakeet did not start.')
   expect(files.size).toBe(0)
+})
+
+test("the helper's set-up progress shows while starting, and not once ready", async () => {
+  await s.onHelper({ type: 'status', text: 'Downloading model.gguf…' })
+  expect(lastStatus).toEqual({ kind: 'starting', text: 'Downloading model.gguf…' })
+  await s.onHelper({ type: 'ready' })
+  await s.onHelper({ type: 'status', text: 'late' })
+  expect(lastStatus).toEqual({ kind: 'thinking' })
 })

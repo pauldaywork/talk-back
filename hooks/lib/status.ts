@@ -1,7 +1,7 @@
 // Mirrors types/index.d.ts, which the engine needs self-contained.
 export type JournalStatus =
   | { kind: 'idle' }
-  | { kind: 'starting' }
+  | { kind: 'starting'; text?: string } // text: the helper's progress, once it has some
   | { kind: 'listening' }
   | { kind: 'thinking' }
   | { kind: 'speaking' }

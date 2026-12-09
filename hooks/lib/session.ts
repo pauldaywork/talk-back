@@ -51,7 +51,8 @@ export class JournalSession {
         this.fx.setStatus({ kind: 'thinking' })
         this.fx.submit(OPENING_PROMPT)
         return
-      case 'status':
+      case 'status': // set-up progress: downloads, containers starting
+        if (!this.isReady) this.fx.setStatus({ kind: 'starting', text: msg.text })
         return
       case 'segment': {
         const text = msg.text.trim()

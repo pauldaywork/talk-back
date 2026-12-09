@@ -42,6 +42,20 @@ test('the band shows a stored status', async ($, on) => {
   }
 })
 
+test("the band shows the helper's set-up progress while starting", async ($, on) => {
+  on('state.get', () => ({ value: { value: { kind: 'starting', text: 'Downloading model.gguf…' }, version: 1 } }))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Downloading/ }))?.text).toContain('Downloading model.gguf…')
+  await ui.unmount()
+})
+
+test('the band shows the plain starting label before any progress', async ($, on) => {
+  on('state.get', () => ({ value: { value: { kind: 'starting' }, version: 1 } }))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Starting/ }))?.text).toContain('Starting voice services…')
+  await ui.unmount()
+})
+
 test('while a session runs, Claude may only read ./.conversations', async ($, on) => {
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
