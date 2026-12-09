@@ -30,6 +30,9 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
   return done
 }
 
+// A /talk-back pick, kept across sessions; unset when none was made.
+const stored = async ($: EngineInterface, key: string) => (await $.store.get(key)) as string | undefined
+
 const MIC_KEY = 'mic' // the chosen mic's PipeWire node name; unset follows the system default
 
 const listMics = async ($: EngineInterface) => parseMics((await $.process.run(['pw-dump'])).stdout)
@@ -37,7 +40,7 @@ const listMics = async ($: EngineInterface) => parseMics((await $.process.run(['
 // `/talk-back mic` lists the mics; `/talk-back mic <n>` picks one, 0 the system default.
 async function chooseMic($: EngineInterface, pick: string): Promise<string> {
   const { mics, systemDefault } = await listMics($)
-  const chosen = (await $.store.get(MIC_KEY)) as string | undefined
+  const chosen = await stored($, MIC_KEY)
   if (!pick) return micList(mics, chosen, systemDefault)
   const n = Number(pick)
   if (n === 0) { await $.store.delete(MIC_KEY); return 'talk-back will follow the system default mic.' }
@@ -49,7 +52,7 @@ async function chooseMic($: EngineInterface, pick: string): Promise<string> {
 
 // The chosen mic for the helper, unless it is unplugged: then the system default.
 async function micEnv($: EngineInterface): Promise<Record<string, string>> {
-  const chosen = (await $.store.get(MIC_KEY)) as string | undefined
+  const chosen = await stored($, MIC_KEY)
   if (!chosen) return {}
   const { mics } = await listMics($).catch(() => ({ mics: [{ name: chosen, label: '' }] })) // can't tell: try it
   if (mics.some(m => m.name === chosen)) return { TALKBACK_MIC_TARGET: chosen }
@@ -62,7 +65,7 @@ const VOICES = ['ryan', 'sohee'] // Qwen3-TTS speakers; the helper uses ryan whe
 
 // `/talk-back voice` shows the voices; `/talk-back voice <name>` picks one.
 async function chooseVoice($: EngineInterface, pick: string): Promise<string> {
-  const chosen = ((await $.store.get(VOICE_KEY)) as string | undefined) ?? VOICES[0]
+  const chosen = (await stored($, VOICE_KEY)) ?? VOICES[0]
   const name = pick.toLowerCase()
   if (VOICES.includes(name)) {
     await $.store.set(VOICE_KEY, name)
@@ -91,7 +94,7 @@ const TONES = { ...JOURNAL_TONES, ...WORK_TONES }
 
 // `/talk-back tone` shows the tones; `/talk-back tone <name>` picks one.
 async function chooseTone($: EngineInterface, pick: string): Promise<string> {
-  const chosen = ((await $.store.get(TONE_KEY)) as string | undefined) ?? 'warm'
+  const chosen = (await stored($, TONE_KEY)) ?? 'warm'
   const name = pick.toLowerCase()
   if (Object.hasOwn(TONES, name)) {
     await $.store.set(TONE_KEY, name)
@@ -154,9 +157,9 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
   try {
     await prepare($)
     const env = await micEnv($).catch(() => ({})) // a mic problem never blocks the session
-    const voice = (await $.store.get(VOICE_KEY).catch(() => undefined)) as string | undefined
+    const voice = await stored($, VOICE_KEY).catch(() => undefined)
     if (voice) Object.assign(env, { TALKBACK_VOICE: voice })
-    const tone = (await $.store.get(TONE_KEY).catch(() => undefined)) as string | undefined
+    const tone = await stored($, TONE_KEY).catch(() => undefined)
     if (tone && Object.hasOwn(TONES, tone)) Object.assign(env, { TALKBACK_INSTRUCTIONS: TONES[tone] })
     opened = await $.process.open({ argv: ['bun', `${$.plugin.root}/helper/main.ts`], cwd: $.plugin.root, env })
   } catch (err) {

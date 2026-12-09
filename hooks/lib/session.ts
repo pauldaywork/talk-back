@@ -18,7 +18,7 @@ export type Effects = {
 export class JournalSession {
   isActive = false
   private startedAt = new Date(0)
-  private path = ''
+  private path = '' // chosen at the first save, clear of other entries
   private header: Header | undefined
   private turns: Turn[] = []
   private heard: string[] = [] // spoken, not yet sent to Claude
@@ -33,21 +33,10 @@ export class JournalSession {
 
   constructor(private fx: Effects, private journalDir: string) {}
 
+  // A session is used once: register builds a new one for each /talk-back.
   start(): void {
     this.isActive = true
-    this.isEnding = false
-    this.header = undefined
-    this.turns = []
-    this.heard = []
-    this.live = undefined
-    this.submitted = undefined
-    this.isReady = false
-    this.isReplying = false
-    this.lastError = undefined
-    this.isAnsweringClaude = false
-    this.hasSaid = false
     this.startedAt = this.fx.now()
-    this.path = '' // chosen at the first save, clear of other entries
     this.fx.setStatus({ kind: 'starting' })
   }
 
