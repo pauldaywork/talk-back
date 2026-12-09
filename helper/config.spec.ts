@@ -11,3 +11,8 @@ test('Qwen3-TTS as ryan by default', () => {
 test('the voice comes from TALKBACK_VOICE', () => {
   expect(loadConfig({ TALKBACK_VOICE: 'sohee' }).voice).toBe('sohee')
 })
+
+test('the tone instruction comes from TALKBACK_INSTRUCTIONS', () => {
+  const instructions = 'Speak softly and slowly, in a hushed, soothing tone.'
+  expect(loadConfig({ TALKBACK_INSTRUCTIONS: instructions }).instructions).toBe(instructions)
+})
