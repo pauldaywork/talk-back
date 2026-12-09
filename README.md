@@ -5,7 +5,17 @@ A Claude Code mod that starts a two-way spoken conversation. Start a Claude sess
 - TTS, VAD and STT are local and fit on an 8 GB GPU.
 - Claude for generating text response.
 - Each session is saved as a markdown entry in `.conversations/`, in the folder you started Claude from.
-- **Linux only, with PipeWire and an NVIDIA GPU.** No macOS or Windows.
+
+## Important requirements
+
+- **Linux only**, with PipeWire (`pw-record`, `pw-play`). No macOS or Windows.
+- **An NVIDIA GPU with 8 GB of VRAM**, ~6.5 GB of it free while talking.
+- **NVIDIA driver 600 or later (CUDA 13.3).** The voice image is built for
+  CUDA 13; you don't need the CUDA toolkit, only the driver. On an older
+  driver, see **Containers** under [Configuration](#configuration) to use the `cuda12` image.
+- **Docker and the NVIDIA Container Toolkit**, so containers can use the GPU.
+- **~2.3 GB of disk** for the voice model, plus the two Docker images.
+- [Bun](https://bun.sh) and Claude Code, signed in.
 
 ## What a session is like
 
@@ -47,12 +57,7 @@ The entry is written as you talk, so a crash loses nothing.
 
 ## Install
 
-**You need:**
-
-- Linux with PipeWire (`pw-record`, `pw-play`)
-- An NVIDIA GPU with ~6.5 GB free VRAM, driver 600 or later, Docker and the NVIDIA Container Toolkit
-- [Bun](https://bun.sh)
-- Claude Code, signed in
+You need everything in [Important requirements](#important-requirements).
 
 **Install the plugin:**
 
