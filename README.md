@@ -333,6 +333,7 @@ helper/            the helper: mic, Silero, Parakeet, Qwen3-TTS, speakers
 models/            the Silero model
 types/             state types for the band
 docs/superpowers/  design spec and implementation plan
+docs/research/     voice latency and TTS server research
 setup.sh           optional requirement check and alias
 ```
 
