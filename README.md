@@ -1,7 +1,8 @@
 # talk-back
 
 A spoken journal in Claude Code. Type `/talk-back`, talk, and Claude talks
-back. Each session is saved as a markdown entry in `~/Journal`.
+back. Each session is saved as a markdown entry in `.conversations/`, in
+the folder you started Claude from.
 
 - For reflection, not coding.
 - Mic, speech recognition and voice all run on your machine. Only the text
@@ -23,7 +24,7 @@ You:        "Yes."
 Claude:     "Saved. Sleep well."
 ```
 
-It saves `~/Journal/2026-12-07 2130 Putting off the move.md`:
+It saves `.conversations/2026-12-07 2130 Putting off the move.md`:
 
 ```markdown
 ---
@@ -67,12 +68,14 @@ Update later with `claude plugin marketplace update pauldaywork`.
 **Start:**
 
 ```bash
-mkdir -p ~/Journal && cd ~/Journal && claude
+cd ~/notes && claude
 ```
 
 Then type `/talk-back`.
 
-- Start Claude in `~/Journal`, so Claude can search your earlier entries.
+- Entries go to `.conversations/` in that folder, made on the first
+  `/journal`. Start Claude in the same folder next time, so Claude can
+  search your earlier entries.
 - The first run installs packages, downloads two Docker images, and
   downloads the voice model (~2.3 GB) to `~/models/qwen3-tts`. It gives up
   after 5 minutes per image. On a slow connection, pull them first:
@@ -84,10 +87,10 @@ Then type `/talk-back`.
 
 - After that, `/talk-back` starts in a few seconds.
 
-**Optional: a `talk-back` command.** Add this to `~/.bashrc`:
+**Optional: a `talk-back` command.** It starts a session in the current folder. Add this to `~/.bashrc`:
 
 ```bash
-alias talk-back='(cd ~/Journal && claude "/talk-back")'
+alias talk-back='claude "/talk-back"'
 ```
 
 Or run `./setup.sh` from a clone. It checks the requirements and adds the
@@ -123,7 +126,8 @@ alias. `--pull` also downloads the images.
 **Good to know:**
 
 - You can type during a session. Claude answers aloud.
-- During a session Claude can only read `~/Journal`. Other tools are blocked.
+- During a session Claude can only read `.conversations` in the current
+  folder. Other tools are blocked.
 - Entries are named `YYYY-MM-DD HHMM <title>.md`. A crashed session keeps
   the name without a title. A taken name gets ` (2)`.
 
@@ -132,7 +136,7 @@ alias. `--pull` also downloads the images.
 ```mermaid
 flowchart LR
     Claude["Claude<br/>(text only)"]
-    Journal[("~/Journal/*.md")]
+    Journal[(".conversations/*.md")]
 
     subgraph cc["Claude Code"]
         Mod["the mod<br/>hooks/"]
@@ -220,7 +224,8 @@ docker run -d --name parakeet --restart unless-stopped --gpus all \
 - **Audio never leaves your machine** and is never saved to disk.
 - **Text** (your words as transcribed, and Claude's replies) goes to
   Anthropic, like any Claude Code chat. Earlier entries Claude reads do too.
-- **Entries** are plain files in `~/Journal`, stored nowhere else.
+- **Entries** are plain files in `.conversations/` in the folder you started
+  Claude from, stored nowhere else.
 
 ## Troubleshooting
 
@@ -235,7 +240,7 @@ docker run -d --name parakeet --restart unless-stopped --gpus all \
 | "Didn't catch that" toast | Say it again. If it keeps happening, check `docker logs parakeet`. |
 | Claude stops itself mid-reply | The mic heard "stop" from the speakers. Use headphones. |
 | Claude replies too early or late | Change the timing settings above. |
-| "Claude can only read ~/Journal" | A session is still running. Type `/talk-back end`. |
+| "Claude can only read .conversations" | A session is still running. Type `/talk-back end`. |
 
 **Bluetooth headset mode** (music mode has no mic):
 
@@ -255,7 +260,7 @@ pactl set-card-profile bluez_card.XX_XX_XX_XX_XX_XX headset-head-unit   # a2dp-s
 - "Goodbye" isn't special. Ask "Can we stop there?" or press **End & save**.
 - You can't talk over Claude, except to say "stop".
 - "Stop" is ignored if Claude is saying "stop" at that moment.
-- A symlink inside `~/Journal` that points elsewhere is followed.
+- A symlink inside `.conversations` that points elsewhere is followed.
 - One session at a time.
 
 ## Development
