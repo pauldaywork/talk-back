@@ -30,15 +30,13 @@ export class Latency {
 
   // The reply has played (or was stopped): the turn's line, if the user's words asked for it.
   done(how: 'spoke' | 'interrupted'): string | undefined {
-    const { speech, asked } = this.at
     const end = this.now()
-    const turn = { ...this.at }
-    const speechS = this.speechS
-    const replyChars = this.replyChars
+    const { at, speechS, replyChars } = this
     this.reset()
+    const { speech, asked } = at
     if (!speech || !asked) return
     const ms = (d: Date) => d.getTime() - speech.getTime()
-    const stages = STAGES.slice(1).filter(s => turn[s]).map(s => `${s}=${ms(turn[s]!)}`)
+    const stages = STAGES.slice(1).filter(s => at[s]).map(s => `${s}=${ms(at[s]!)}`)
     return [
       speech.toISOString(), ...stages, `done=${ms(end)}`, how,
       ...(speechS === undefined ? [] : [`speech=${speechS.toFixed(1)}s`]), `reply=${replyChars}ch`,
