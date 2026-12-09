@@ -30,6 +30,7 @@ export class ConversationSession {
   private lastError: string | undefined // the helper's last word, if an error
   private isAnsweringClaude = false // Claude's last reply ended with a question
   private hasSaid = false // this turn's text went to the helper as Claude wrote it
+  private isGreeting = false // the next answer replies to OPENING_PROMPT: spoken, not saved
 
   constructor(private fx: Effects, private conversationDir: string) {}
 
@@ -48,6 +49,7 @@ export class ConversationSession {
       case 'ready':
         this.isReady = true
         this.isReplying = true
+        this.isGreeting = true
         this.fx.setStatus({ kind: 'thinking' })
         this.fx.submit(OPENING_PROMPT)
         return
@@ -107,15 +109,18 @@ export class ConversationSession {
     if (!this.isActive) return
     const hasSaid = this.hasSaid
     this.hasSaid = false
+    const isGreeting = this.isGreeting
+    this.isGreeting = false // only the first answer, even an aborted one
     if (isAborted || !text.trim()) {
       if (hasSaid) return this.fx.send({ type: 'speak', text: '' }) // the helper ends the reply: spoke follows
       return this.replyDone()
     }
     this.fx.send({ type: 'speak', text: hasSaid ? '' : text }) // all of it was said as it streamed
     if (this.isEnding) return // the goodbye is spoken, not conversation text
+    this.isAnsweringClaude = asksQuestion(text)
+    if (isGreeting) return // the greeting is spoken, not conversation text
     this.turns.push({ who: 'claude', text })
     this.live = undefined
-    this.isAnsweringClaude = asksQuestion(text)
     await this.record()
   }
 

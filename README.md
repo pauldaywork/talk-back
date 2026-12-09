@@ -46,8 +46,6 @@ all the packing involved.
 
 ---
 
-**Claude:** Evening. What's on your mind?
-
 **You:** I keep putting off the decision about the move. What do you think is going on there?
 
 …

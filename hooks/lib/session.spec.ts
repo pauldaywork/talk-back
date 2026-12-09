@@ -41,14 +41,29 @@ test('starting waits for the helper, then asks Claude to greet', async () => {
   expect(files.get(OPEN)).toBeUndefined() // the opening prompt isn't conversation text
 })
 
-test("Claude's answer is saved and spoken, then it listens", async () => {
+test("Claude's greeting is spoken, not saved, and a short answer to it is sent", async () => {
   await s.onHelper({ type: 'ready' })
   await s.onAnswer('Hello. What is on your mind?')
-  expect(files.get(OPEN)).toContain('**Claude:** Hello. What is on your mind?')
   expect(sent.at(-1)).toEqual({ type: 'speak', text: 'Hello. What is on your mind?' })
+  expect(files.size).toBe(0) // the entry starts when the user speaks
   await s.onHelper({ type: 'spoke' })
   expect(sent.at(-1)).toEqual({ type: 'listen' })
   expect(statuses.at(-1)).toBe('listening')
+  await s.onHelper({ type: 'segment', text: 'Work, mostly.' }) // short: answers the greeting's question
+  expect(submitted.at(-1)).toBe('Work, mostly.')
+  const entry = files.get(OPEN)!
+  expect(entry).toContain('**You:** Work, mostly.')
+  expect(entry).not.toContain('Hello.')
+  await s.onAnswer('Tell me about work.') // later answers are saved as before
+  expect(files.get(OPEN)).toContain('**Claude:** Tell me about work.')
+})
+
+test('an aborted greeting still clears the mark, so the next answer is saved', async () => {
+  await s.onHelper({ type: 'ready' })
+  await s.onAnswer('Hel', true)
+  await s.onPrompt('Typed words.')
+  await s.onAnswer('Go on.')
+  expect(files.get(OPEN)).toContain('**Claude:** Go on.')
 })
 
 test('the reply is said as Claude writes it, and the end speaks nothing twice', async () => {
@@ -58,7 +73,7 @@ test('the reply is said as Claude writes it, and the end speaks nothing twice', 
   expect(sent).toEqual([{ type: 'say', text: 'Hello. ' }, { type: 'say', text: 'What is on your mind?' }])
   await s.onAnswer('Hello. What is on your mind?')
   expect(sent.at(-1)).toEqual({ type: 'speak', text: '' }) // ends the reply: spoke follows
-  expect(files.get(OPEN)).toContain('**Claude:** Hello. What is on your mind?')
+  expect(files.size).toBe(0) // the greeting is spoken, not saved
   await s.onHelper({ type: 'spoke' })
   expect(sent.at(-1)).toEqual({ type: 'listen' })
   await s.onAnswer('Typed reply.') // nothing streamed this turn: spoken whole
@@ -182,7 +197,7 @@ test('an empty answer after the end tool ends the session', async () => {
 })
 
 test('a failed write still speaks the answer', async () => {
-  await s.onHelper({ type: 'ready' })
+  await listening()
   failWrites = true
   await s.onAnswer('Hello.')
   expect(sent.at(-1)).toEqual({ type: 'speak', text: 'Hello.' })
@@ -207,8 +222,9 @@ test('an entry never overwrites another of the same minute', async () => {
   files.set(OPEN, 'older')
   files.set('/j/2026-12-07 2130 Calm.md', 'older too')
   await listening()
+  await s.onPrompt('I felt calm today.')
   expect(files.get(OPEN)).toBe('older')
-  expect(files.get('/j/2026-12-07 2130 (2).md')).toContain('Hi.')
+  expect(files.get('/j/2026-12-07 2130 (2).md')).toContain('I felt calm today.')
   await s.saveHeader({ title: 'Calm', summary: '', tags: [] })
   expect(files.get('/j/2026-12-07 2130 Calm.md')).toBe('older too')
   expect(files.get('/j/2026-12-07 2130 Calm (2).md')).toContain('# Calm')
@@ -229,7 +245,8 @@ test('an interruption goes straight back to listening', async () => {
 })
 
 test('ending through the tool saves the header, speaks goodbye, then exits', async () => {
-  await s.onHelper({ type: 'ready' })
+  await listening()
+  await s.onPrompt('I had a rough day.')
   await s.onAnswer('Shall I save this?')
   const path = await s.saveHeader({ title: 'Rough day', summary: 'You talked.', tags: ['mood/tired'] })
   expect(path).toBe('/j/2026-12-07 2130 Rough day.md')
@@ -285,19 +302,28 @@ test('after the save question, the turn before it is never cut', async () => {
 })
 
 test('End & save writes the header and exits at once', async () => {
-  await s.onHelper({ type: 'ready' })
-  await s.onAnswer('Hi.')
+  await listening()
+  await s.onPrompt('Just a quick one.')
   await s.finish(parseHeader('{"title":"Quick one","summary":"","tags":[]}'))
-  expect(files.has('/j/2026-12-07 2130 Quick one.md')).toBe(true)
+  const entry = files.get('/j/2026-12-07 2130 Quick one.md')!
+  expect(entry).toContain('**You:** Just a quick one.')
+  expect(entry).not.toContain('Hi.')
   expect(sent.at(-1)).toEqual({ type: 'exit' })
   expect(s.isActive).toBe(false)
 })
 
+test('End & save after only the greeting writes nothing', async () => {
+  await listening()
+  await s.finish({ title: 'Empty', summary: '', tags: [] })
+  expect(files.size).toBe(0)
+  expect(sent.at(-1)).toEqual({ type: 'exit' })
+})
+
 test('a helper that dies leaves the transcript and shows the error', async () => {
-  await s.onHelper({ type: 'ready' })
-  await s.onAnswer('Hi.')
+  await listening()
+  await s.onPrompt('I felt calm today.')
   await s.onHelperExit()
-  expect(files.get(OPEN)).toContain('Hi.')
+  expect(files.get(OPEN)).toContain('I felt calm today.')
   expect(statuses.at(-1)).toBe('error')
   expect(s.isActive).toBe(false)
 })
