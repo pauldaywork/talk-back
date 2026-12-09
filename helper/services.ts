@@ -4,7 +4,7 @@ import { synthesize } from './speaker.ts'
 import { transcribe } from './stt.ts'
 
 export type Service = {
-  name: string; healthUrl: string; isHealthy(body: unknown): boolean; runArgs: string[]
+  name: string; healthUrl: string; runArgs: string[] // healthy when healthUrl answers {status: 'ok'}
   files?: { path: string; url: string }[] // downloaded before the container starts
 }
 export type Deps = {
@@ -25,7 +25,6 @@ const QWEN_CODEC = 'qwen-tokenizer-12hz-Q8_0.gguf'
 export const qwenService = (c: Config): Service => ({
   name: 'qwen3-tts',
   healthUrl: `${origin(c.ttsUrl)}/health`,
-  isHealthy: b => (b as { status?: string })?.status === 'ok',
   files: [QWEN_MODEL, QWEN_CODEC].map(f => ({ path: `${QWEN_DIR}/${f}`, url: `${QWEN_HF}/${f}` })),
   runArgs: [
     '--gpus', 'all', '-p', '127.0.0.1:8881:8080', '-v', `${QWEN_DIR}:/models:ro`,
@@ -38,7 +37,6 @@ export const qwenService = (c: Config): Service => ({
 export const parakeetService = (c: Config): Service => ({
   name: 'parakeet',
   healthUrl: `${origin(c.parakeetUrl)}/health`,
-  isHealthy: b => (b as { status?: string })?.status === 'ok',
   // 30 s windows cap ONNX Runtime's arena near 3.7 GB; whole long segments grew it past 6 GB.
   runArgs: [
     '--gpus', 'all', '-p', '127.0.0.1:5092:5092', '-e', 'PARAKEET_WORKERS=1',
@@ -50,7 +48,7 @@ export const parakeetService = (c: Config): Service => ({
 async function healthy(s: Service, d: Deps): Promise<boolean> {
   try {
     const r = await d.fetch(s.healthUrl, { signal: AbortSignal.timeout(3000) })
-    return r.ok && s.isHealthy(await r.json())
+    return r.ok && (await r.json())?.status === 'ok'
   } catch {
     return false
   }

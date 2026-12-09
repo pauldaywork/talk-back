@@ -60,6 +60,9 @@ async function micEnv($: EngineInterface): Promise<Record<string, string>> {
   return {}
 }
 
+// A list of names, ✓ on the chosen one.
+const ticked = (names: string[], chosen: string) => names.map(n => (n === chosen ? `${n} ✓` : n)).join(', ')
+
 const VOICE_KEY = 'voice'
 const VOICES = ['ryan', 'sohee'] // Qwen3-TTS speakers; the helper uses ryan when none is chosen
 
@@ -71,8 +74,7 @@ async function chooseVoice($: EngineInterface, pick: string): Promise<string> {
     await $.store.set(VOICE_KEY, name)
     return `talk-back will speak as ${name}. It takes effect at the next /talk-back.`
   }
-  const list = VOICES.map(v => `${v}${v === chosen ? ' ✓' : ''}`).join(', ')
-  return `${pick ? `There is no voice ${pick}. ` : ''}Voices: ${list}. Pick one with /talk-back voice <name>.`
+  return `${pick ? `There is no voice ${pick}. ` : ''}Voices: ${ticked(VOICES, chosen)}. Pick one with /talk-back voice <name>.`
 }
 
 const TONE_KEY = 'tone'
@@ -100,7 +102,7 @@ async function chooseTone($: EngineInterface, pick: string): Promise<string> {
     await $.store.set(TONE_KEY, name)
     return `talk-back will speak in the ${name} tone. It takes effect at the next /talk-back.`
   }
-  const list = (tones: Record<string, string>) => Object.keys(tones).map(t => `${t}${t === chosen ? ' ✓' : ''}`).join(', ')
+  const list = (tones: Record<string, string>) => ticked(Object.keys(tones), chosen)
   return `${pick ? `There is no tone ${pick}. ` : ''}Journal: ${list(JOURNAL_TONES)}. Work: ${list(WORK_TONES)}. Pick one with /talk-back tone <name>.`
 }
 

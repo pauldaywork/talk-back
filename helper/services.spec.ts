@@ -3,7 +3,6 @@ import { type Deps, type Service, ensureService, warmUp } from './services.ts'
 
 const svc: Service = {
   name: 'parakeet', healthUrl: 'http://h/health',
-  isHealthy: b => (b as { status?: string }).status === 'ok',
   runArgs: ['--gpus', 'all', 'img'],
 }
 
