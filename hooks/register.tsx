@@ -7,6 +7,7 @@ import { HEADER_SYSTEM_PROMPT, JOURNAL_SYSTEM_PROMPT, parseHeader } from './lib/
 import { encodeLine, parseHelperLine } from './lib/protocol.ts'
 import { JournalSession } from './lib/session.ts'
 import { micList, parseMics } from './lib/mics.ts'
+import { JOURNAL_TONES, TONES, VOICES, WORK_TONES } from './lib/voices.ts'
 
 const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as JournalStatus)
 
@@ -65,7 +66,6 @@ async function micEnv($: EngineInterface): Promise<Record<string, string>> {
 const ticked = (names: string[], chosen: string) => names.map(n => (n === chosen ? `${n} ✓` : n)).join(', ')
 
 const VOICE_KEY = 'voice'
-const VOICES = ['ryan', 'sohee'] // Qwen3-TTS speakers; the helper uses ryan when none is chosen
 
 // `/talk-back voice` shows the voices; `/talk-back voice <name>` picks one.
 async function chooseVoice($: EngineInterface, pick: string): Promise<string> {
@@ -79,21 +79,6 @@ async function chooseVoice($: EngineInterface, pick: string): Promise<string> {
 }
 
 const TONE_KEY = 'tone'
-// TTS instructions only; Claude's words and prompts don't change. warm is the helper's default.
-const JOURNAL_TONES: Record<string, string> = {
-  warm: 'Speak in a warm, gentle, unhurried tone.',
-  calm: 'Speak in a calm, relaxed, peaceful tone, slowly and evenly.',
-  gentle: 'Speak gently and kindly, with tender, patient care.',
-  quiet: 'Speak softly and slowly, in a hushed, soothing tone.',
-  bright: 'Speak in a light, cheerful, friendly tone.',
-  steady: 'Speak in a grounded, steady, reassuring tone.',
-}
-const WORK_TONES: Record<string, string> = {
-  brisk: 'Speak clearly and efficiently, at a brisk, confident pace.',
-  focused: 'Speak in a calm, neutral, measured tone, with even pacing.',
-  coach: 'Speak in an upbeat, encouraging, energetic tone.',
-}
-const TONES = { ...JOURNAL_TONES, ...WORK_TONES }
 
 // `/talk-back tone` shows the tones; `/talk-back tone <name>` picks one.
 async function chooseTone($: EngineInterface, pick: string): Promise<string> {
