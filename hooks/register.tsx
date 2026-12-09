@@ -3,7 +3,7 @@ import type { Child, EngineInterface, Register } from 'claude-code'
 
 import type { ConversationStatus } from '../types'
 import { END_TOOL, isAllowedTool } from './lib/conversationGuard.ts'
-import { HEADER_SYSTEM_PROMPT, CONVERSATION_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
+import { CONVERSATION_SYSTEM_PROMPT, HEADER_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
 import { encodeLine, parseHelperLine } from '../shared/protocol.ts'
 import { ConversationSession } from './lib/session.ts'
 import { chooseMic, chooseTone, chooseVoice, helperEnv, micTest } from './settings.ts'

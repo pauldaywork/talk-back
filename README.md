@@ -1,8 +1,8 @@
 # Talk Back
 
-A Claude Code mod that starts a 2 way spoken conversation. Start a claude session and type `/talk-back`, talk, and Claude talks back. 
+A Claude Code mod that starts a two-way spoken conversation. Start a Claude session and type `/talk-back`, talk, and Claude talks back.
 
-- TTS, VAD and STT are local and fit on 8gb GPU.
+- TTS, VAD and STT are local and fit on an 8 GB GPU.
 - Claude for generating text response.
 - Each session is saved as a markdown entry in `.conversations/`, in the folder you started Claude from.
 - **Linux only, with PipeWire and an NVIDIA GPU.** No macOS or Windows.

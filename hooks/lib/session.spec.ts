@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from 'bun:test'
 import type { ModToHelper } from '../../shared/protocol.ts'
 import { OPENING_PROMPT, parseHeader } from './prompts.ts'
-import { type Effects, ConversationSession } from './session.ts'
+import { ConversationSession, type Effects } from './session.ts'
 import type { ConversationStatus } from './status.ts'
 
 let sent: ModToHelper[]
