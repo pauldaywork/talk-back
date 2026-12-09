@@ -24,12 +24,12 @@ export function parseMics(pwDump: string): { mics: Mic[]; systemDefault?: string
   return { mics, systemDefault }
 }
 
-// What `/journal mic` shows: each mic numbered, ✓ on the one talk-back uses.
+// What `/talk-back mic` shows: each mic numbered, ✓ on the one talk-back uses.
 export function micList(mics: Mic[], chosen: string | undefined, systemDefault: string | undefined): string {
   const inUse = chosen && mics.some(m => m.name === chosen) ? chosen : undefined
   const lines = mics.map((m, i) =>
     `${i + 1}. ${m.label}${m.name === systemDefault ? ' (system default)' : ''}${m.name === inUse ? ' ✓' : ''}`)
   lines.push(`0. Follow the system default${inUse ? '' : ' ✓'}`)
   if (chosen && !inUse) lines.push('The mic you chose is not plugged in, so the system default is used.')
-  return [...lines, 'Pick one with /journal mic <number>.'].join('\n')
+  return [...lines, 'Pick one with /talk-back mic <number>.'].join('\n')
 }

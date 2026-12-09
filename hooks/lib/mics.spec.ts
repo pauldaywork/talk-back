@@ -32,7 +32,7 @@ test('the list ticks the chosen mic, or the system default when none is chosen',
     '1. Stereo Microphone ✓',
     '2. Alder Lake Digital Microphone (system default)',
     '0. Follow the system default',
-    'Pick one with /journal mic <number>.',
+    'Pick one with /talk-back mic <number>.',
   ].join('\n'))
   expect(micList(mics, undefined, systemDefault)).toContain('0. Follow the system default ✓')
 })

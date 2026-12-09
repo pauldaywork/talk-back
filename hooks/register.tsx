@@ -34,7 +34,7 @@ const MIC_KEY = 'mic' // the chosen mic's PipeWire node name; unset follows the 
 
 const listMics = async ($: EngineInterface) => parseMics((await $.process.run(['pw-dump'])).stdout)
 
-// `/journal mic` lists the mics; `/journal mic <n>` picks one, 0 the system default.
+// `/talk-back mic` lists the mics; `/talk-back mic <n>` picks one, 0 the system default.
 async function chooseMic($: EngineInterface, pick: string): Promise<string> {
   const { mics, systemDefault } = await listMics($)
   const chosen = (await $.store.get(MIC_KEY)) as string | undefined
@@ -44,7 +44,7 @@ async function chooseMic($: EngineInterface, pick: string): Promise<string> {
   const mic = Number.isInteger(n) ? mics[n - 1] : undefined
   if (!mic) return `There is no mic ${pick}.\n${micList(mics, chosen, systemDefault)}`
   await $.store.set(MIC_KEY, mic.name)
-  return `talk-back will use ${mic.label}. It takes effect at the next /journal.`
+  return `talk-back will use ${mic.label}. It takes effect at the next /talk-back.`
 }
 
 // The chosen mic for the helper, unless it is unplugged: then the system default.
@@ -60,16 +60,16 @@ async function micEnv($: EngineInterface): Promise<Record<string, string>> {
 const VOICE_KEY = 'voice'
 const VOICES = ['ryan', 'sohee'] // Qwen3-TTS speakers; the helper uses ryan when none is chosen
 
-// `/journal voice` shows the voices; `/journal voice <name>` picks one.
+// `/talk-back voice` shows the voices; `/talk-back voice <name>` picks one.
 async function chooseVoice($: EngineInterface, pick: string): Promise<string> {
   const chosen = ((await $.store.get(VOICE_KEY)) as string | undefined) ?? VOICES[0]
   const name = pick.toLowerCase()
   if (VOICES.includes(name)) {
     await $.store.set(VOICE_KEY, name)
-    return `talk-back will speak as ${name}. It takes effect at the next /journal.`
+    return `talk-back will speak as ${name}. It takes effect at the next /talk-back.`
   }
   const list = VOICES.map(v => `${v}${v === chosen ? ' ✓' : ''}`).join(', ')
-  return `${pick ? `There is no voice ${pick}. ` : ''}Voices: ${list}. Pick one with /journal voice <name>.`
+  return `${pick ? `There is no voice ${pick}. ` : ''}Voices: ${list}. Pick one with /talk-back voice <name>.`
 }
 
 // Records, plays back and reports levels from the mic a session would use.
@@ -79,7 +79,7 @@ async function micTest($: EngineInterface) {
   if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `exit ${r.exitCode}`)
   const { peakDb, rmsDb, verdict } = JSON.parse(r.stdout.trim().split('\n').pop()!)
   const advice = {
-    silent: 'Heard nothing: check the mic is unmuted, or pick another with /journal mic.',
+    silent: 'Heard nothing: check the mic is unmuted, or pick another with /talk-back mic.',
     quiet: 'Quiet: raise its input volume in your sound settings (for the default mic: wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 0.8).',
     fine: 'Level is fine.',
   }[verdict as 'silent' | 'quiet' | 'fine']
@@ -89,7 +89,7 @@ async function micTest($: EngineInterface) {
 // A marketplace install is only the repository: the helper's packages come later.
 const isInstalled = ($: EngineInterface) => $.fs.exists(`${$.plugin.root}/node_modules/onnxruntime-node`)
 
-// Makes ~/Journal and installs the helper's packages, once, on the first /journal.
+// Makes ~/Journal and installs the helper's packages, once, on the first /talk-back.
 async function prepare($: EngineInterface): Promise<void> {
   await $.process.run(['mkdir', '-p', journalDir])
   if (await isInstalled($)) return
@@ -175,7 +175,7 @@ export const register: Register = on => {
     cwd = e.cwd
     journalDir = `${await $.env.get('HOME')}/Journal`
     await $.command.register({
-      name: 'journal', description: 'Start a spoken journal session (/journal end saves and stops; /journal mic picks the mic; /journal mic test records and plays back; /journal voice picks the voice)',
+      name: 'talk-back', description: 'Start a spoken journal session (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice)',
       argumentHint: '[end | mic [number | test] | voice [ryan | sohee]]',
     })
     endTool = (await $.tool.register({
@@ -195,10 +195,10 @@ export const register: Register = on => {
     return started
   })
 
-  on('command.run', { command: 'journal' }, async ($, e) => {
+  on('command.run', { command: 'talk-back' }, async ($, e) => {
     const [verb = '', pick = ''] = e.args.trim().split(/\s+/)
     if (verb === 'mic' && pick === 'test') {
-      if (session?.isActive) return { text: 'A journal session is holding the mic. Run /journal end first.' }
+      if (session?.isActive) return { text: 'A journal session is holding the mic. Run /talk-back end first.' }
       // In the background: recording and playback outlast the hook's budget.
       void micTest($).catch(err => $.ui.toast(`Mic test failed: ${String(err)}`))
       return { text: 'Recording for 4 seconds — speak now…' }

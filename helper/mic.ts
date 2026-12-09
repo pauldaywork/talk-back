@@ -1,6 +1,6 @@
 import { FrameSplitter } from './frames.ts'
 
-// The mic /journal mic chose; pw-record falls back to the default if it's gone.
+// The mic /talk-back mic chose; pw-record falls back to the default if it's gone.
 const target = () => (process.env.TALKBACK_MIC_TARGET ? ['--target', process.env.TALKBACK_MIC_TARGET] : [])
 
 // 16 kHz mono 16-bit from PipeWire's default source, as 512-sample frames.

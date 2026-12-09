@@ -11,7 +11,7 @@ const BAND = {
 
 const TYPED = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
 
-test('/journal is registered, and the tool guard is off while idle', async ($, on) => {
+test('/talk-back is registered, and the tool guard is off while idle', async ($, on) => {
   const commands: string[] = []
   on('command.register', (_, e) => { commands.push(e.name); return { value: { command: e.name } } })
   on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
@@ -20,7 +20,7 @@ test('/journal is registered, and the tool guard is off while idle', async ($, o
   on('tool.call', () => ({ result: {} }))
 
   await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
-  expect(commands).toContain('journal')
+  expect(commands).toContain('talk-back')
 
   const ran = await $.tool.call({ tool: 'Bash', command: 'ls' })
   expect(ran.deny).toBeUndefined()
@@ -54,7 +54,7 @@ test('while a session runs, Claude may only read ~/Journal', async ($, on) => {
   on('tool.call', () => ({ result: {} }))
 
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
-  expect((await $.command.run({ command: 'journal', ...TYPED, args: '' })).text).toContain('/home/paul/Journal')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: '' })).text).toContain('/home/paul/Journal')
 
   expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).deny).toContain('~/Journal')
   expect((await $.tool.call({ tool: 'Read', file_path: '/home/paul/.ssh/id_ed25519' })).deny).toBeDefined()
@@ -80,7 +80,7 @@ test('when the helper stream fails, the session ends and the guard lifts', async
   })
 
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
-  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
   expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).deny).toBeDefined()
 
   fail(new Error('stream lost'))
@@ -109,7 +109,7 @@ for (const listed of ['end_journal_session', 'mcp__talk-back__end_journal_sessio
     on('tool.call', () => ({ result: 'core ran it' }))
 
     await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
-    await $.command.run({ command: 'journal', ...TYPED, args: '' })
+    await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
     // The types spell only the mcp__ name; the engine may list it bare.
     const ran = await $.tool.call({ tool: listed as `mcp__talk-back__${string}`, title: 'Calm', summary: 'You talked.', tags: ['mood/calm'] })
     expect(checks).toBe(0) // answered ahead of the permission check
@@ -135,12 +135,12 @@ test('a slash command is not written into the entry', async ($, on) => {
   on('prompt.submit', () => ({ text: '' }))
 
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
-  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
   const typed = { wait: false, origin: { kind: 'composer' } } as const
-  await $.prompt.submit({ ...typed, text: '/journal end', command: { name: 'journal', args: 'end' } })
+  await $.prompt.submit({ ...typed, text: '/talk-back end', command: { name: 'talk-back', args: 'end' } })
   await $.prompt.submit({ ...typed, text: 'Typed words.' })
   expect([...files.values()].join()).toContain('Typed words.')
-  expect([...files.values()].join()).not.toContain('/journal end')
+  expect([...files.values()].join()).not.toContain('/talk-back end')
 })
 
 const PW_DUMP = JSON.stringify([
@@ -171,34 +171,34 @@ function micHarness(on: Parameters<Parameters<typeof test>[1]>[1], store: Map<st
   return opened
 }
 
-test('/journal mic lists the mics, and a pick is kept and used', async ($, on) => {
+test('/talk-back mic lists the mics, and a pick is kept and used', async ($, on) => {
   const store = new Map<string, unknown>()
   const opened = micHarness(on, store)
   await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
 
-  const list = (await $.command.run({ command: 'journal', ...TYPED, args: 'mic' })).text
+  const list = (await $.command.run({ command: 'talk-back', ...TYPED, args: 'mic' })).text
   expect(list).toContain('1. Stereo Microphone')
   expect(list).toContain('0. Follow the system default ✓')
 
-  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'mic 1' })).text).toContain('Stereo Microphone')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'mic 1' })).text).toContain('Stereo Microphone')
   expect(store.get('mic')).toBe('mic.jack')
-  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'mic 9' })).text).toContain('There is no mic 9')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'mic 9' })).text).toContain('There is no mic 9')
 
-  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
   expect(opened.at(-1)?.env).toEqual({ TALKBACK_MIC_TARGET: 'mic.jack' })
 })
 
-test('/journal voice lists the voices, and a pick is kept and used', async ($, on) => {
+test('/talk-back voice lists the voices, and a pick is kept and used', async ($, on) => {
   const store = new Map<string, unknown>()
   const opened = micHarness(on, store)
   await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
 
-  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'voice' })).text).toContain('ryan ✓, sohee')
-  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'voice Sohee' })).text).toContain('speak as sohee')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'voice' })).text).toContain('ryan ✓, sohee')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'voice Sohee' })).text).toContain('speak as sohee')
   expect(store.get('voice')).toBe('sohee')
-  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'voice bella' })).text).toContain('There is no voice bella')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'voice bella' })).text).toContain('There is no voice bella')
 
-  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
   expect(opened.at(-1)?.env).toEqual({ TALKBACK_VOICE: 'sohee' })
 })
 
@@ -208,19 +208,19 @@ test('an unplugged mic falls back to the system default, with a toast', async ($
   const toasts: string[] = []
   on('ui.toast', (_, e) => { toasts.push(String((e as { text?: string }).text ?? JSON.stringify(e))); return { value: undefined } })
   await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
-  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
   expect(opened.at(-1)?.env).toEqual({})
   expect(toasts.join()).toContain("isn't plugged in")
 })
 
-test('/journal mic test records through the chosen mic and toasts the verdict', async ($, on) => {
+test('/talk-back mic test records through the chosen mic and toasts the verdict', async ($, on) => {
   const store = new Map<string, unknown>([['mic', 'mic.jack']])
   micHarness(on, store)
   const toasts: string[] = []
   on('ui.toast', (_, e) => { toasts.push(String((e as { text?: string }).text ?? JSON.stringify(e))); return { value: undefined } })
   await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
 
-  const reply = (await $.command.run({ command: 'journal', ...TYPED, args: 'mic test' })).text
+  const reply = (await $.command.run({ command: 'talk-back', ...TYPED, args: 'mic test' })).text
   expect(reply).toContain('Recording for 4 seconds')
   await new Promise(r => setTimeout(r, 50))
   const test = runs.find(r => r.argv?.[0] === 'bun')
@@ -228,11 +228,11 @@ test('/journal mic test records through the chosen mic and toasts the verdict', 
   expect(toasts.join()).toContain('peak -35 dBFS')
   expect(toasts.join()).toContain('wpctl set-volume')
 
-  await $.command.run({ command: 'journal', ...TYPED, args: '' })
-  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'mic test' })).text).toContain('holding the mic')
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'mic test' })).text).toContain('holding the mic')
 })
 
-test('the first /journal installs the helper packages and makes ~/Journal', async ($, on) => {
+test('the first /talk-back installs the helper packages and makes ~/Journal', async ($, on) => {
   const ran: string[][] = []
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
@@ -246,7 +246,7 @@ test('the first /journal installs the helper packages and makes ~/Journal', asyn
   on('process.read', () => new Promise<never>(() => {}))
 
   await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
-  expect((await $.command.run({ command: 'journal', ...TYPED, args: '' })).text).toContain('first run')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: '' })).text).toContain('first run')
   for (let i = 0; i < 50 && !opened; i++) await new Promise(r => setTimeout(r, 10))
   expect(ran).toContainEqual(['mkdir', '-p', '/home/paul/Journal'])
   expect(ran).toContainEqual(['bun', 'install', '--frozen-lockfile'])
@@ -285,7 +285,7 @@ test("during a session the main loop's text is said as it streams, unchanged", a
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
   await step() // no session: nothing said
   expect(said).toEqual([])
-  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
   await step()
   await step('a1') // a subagent's step is not said
   expect(said.map(l => JSON.parse(l))).toEqual([
