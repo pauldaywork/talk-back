@@ -76,6 +76,8 @@ Then type `/talk-back`.
 - Entries go to `.conversations/` in that folder, made on the first
   `/journal`. Start Claude in the same folder next time, so Claude can
   search your earlier entries.
+- If that folder is a git repository, add `.conversations/` to its
+  `.gitignore` so entries aren't committed.
 - The first run installs packages, downloads two Docker images, and
   downloads the voice model (~2.3 GB) to `~/models/qwen3-tts`. It gives up
   after 5 minutes per image. On a slow connection, pull them first:
@@ -87,7 +89,8 @@ Then type `/talk-back`.
 
 - After that, `/talk-back` starts in a few seconds.
 
-**Optional: a `talk-back` command.** It starts a session in the current folder. Add this to `~/.bashrc`:
+**Optional: a `talk-back` command.** It starts a session in the current
+folder. Add this to `~/.bashrc`:
 
 ```bash
 alias talk-back='claude "/talk-back"'
