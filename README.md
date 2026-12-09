@@ -110,6 +110,7 @@ alias. `--pull` also downloads the images.
 | Interrupt | Say "stop", or press **Stop**. |
 | Look back | Ask "what did I say about the move last month?" |
 | Finish | Say "Can we stop there?" Claude asks "Shall I save this?" Say "Yes." The question, your yes and the goodbye stay out of the entry, and so does a message that only asks to stop or save. |
+| New topic | Say "Can we change topic?" or "I want to start a new chat." Claude saves this conversation as its own entry without asking, and the next things you say go to a new one. The voice keeps running. |
 | Finish now | Press **End & save**, or type `/talk-back end`. |
 | Pick the mic | `/talk-back mic` lists mics. `/talk-back mic 2` picks one. `0` = system default. |
 | Test the mic | `/talk-back mic test` records 4 s, plays it back, and says if it's too quiet. |

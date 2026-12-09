@@ -55,6 +55,7 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
     submit: text => { void $.prompt.submit({ text, asUser: true }) },
     write: (path, content) => $.fs.write(path, content),
     rename: (from, to) => $.fs.rename(from, to),
+    remove: path => $.fs.remove(path),
     exists: path => $.fs.stat(path).then(
       () => true,
       err => { if (/ENOENT$/.test(String(err))) return false; throw err },
@@ -129,7 +130,7 @@ export const register: Register = on => {
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
-      description: 'Save and end the voice conversation. Call only after the user agrees to save.',
+      description: 'Save the voice conversation and end it, or with start_new, save it and start a new one. Call only after the user agrees to save, or asks for a new chat or topic.',
       isDeferred: false,
       inputSchema: {
         type: 'object',
@@ -138,6 +139,7 @@ export const register: Register = on => {
           summary: { type: 'string', description: 'Two or three sentences, second person.' },
           tags: { type: 'array', items: { type: 'string' }, description: 'Three to six; one mood/<word>.' },
           last_message_only_ends: { type: 'boolean', description: "True if the user's last message only asks to end or save the session, with nothing else in it." },
+          start_new: { type: 'boolean', description: 'True if the user asked to start a new chat or change topic: the voice keeps going and a new entry begins.' },
         },
         required: ['title', 'summary', 'tags'],
       },
@@ -194,8 +196,11 @@ export const register: Register = on => {
     if (e.tool === endTool) {
       const s = session
       if (!s?.isActive) return { deny: 'No conversation is running.' }
-      const path = await inOrder(() => s.saveHeader(parseHeader(JSON.stringify(e)), e.last_message_only_ends === true))
-      return { result: `Saved to ${path}. Now say a one-sentence goodbye.` }
+      const isNewTopic = e.start_new === true
+      const path = await inOrder(() => s.saveHeader(parseHeader(JSON.stringify(e)), e.last_message_only_ends === true, isNewTopic))
+      if (!isNewTopic) return { result: `Saved to ${path}. Now say a one-sentence goodbye.` }
+      const saved = path ? `Saved to ${path}.` : 'Nothing to save yet.'
+      return { result: `${saved} Now say one short line inviting the new topic, such as "Saved. What's next?"` }
     }
     if (!session?.isActive || isAllowedTool(e.tool, e, conversationDir, cwd)) return next(e)
     return { deny: `During a conversation Claude can only read ${conversationDir}.` }

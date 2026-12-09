@@ -49,7 +49,7 @@ test.if(live)('statements wait for a question or a long silence; a short answer 
       const reply = replies.shift()
       if (reply) setTimeout(() => void session.onAnswer(reply), 0)
     },
-    write: async () => {}, rename: async () => {}, exists: async () => false,
+    write: async () => {}, rename: async () => {}, remove: async () => {}, exists: async () => false,
     notice: () => {}, setStatus: () => {}, now: () => new Date(),
   }, '/tmp/talkback-test')
   const deadline = setTimeout(() => p.kill(), (seconds + 15) * 1000) // a missed submit fails, not hangs
