@@ -20,39 +20,23 @@ export type ModToHelper =
 export const encodeLine = (msg: HelperToMod | ModToHelper): string =>
   JSON.stringify(msg) + '\n'
 
-const parse = (line: string): Record<string, unknown> | null => {
-  try {
-    const value = JSON.parse(line)
-    return value && typeof value === 'object' ? value : null
-  } catch {
-    return null
-  }
+// Each message type, and the string fields it must carry.
+const HELPER_FIELDS: Record<HelperToMod['type'], string[]> = {
+  ready: [], status: ['text'], segment: ['text'], speaking: [], spoke: [], interrupted: [], quiet: [],
+  error: ['message'],
+}
+const MOD_FIELDS: Record<ModToHelper['type'], string[]> = {
+  listen: [], pause: [], say: ['text'], speak: ['text'], stop: [], exit: [],
 }
 
-const hasText = (v: Record<string, unknown>) => typeof v.text === 'string'
-
-export function parseHelperLine(line: string): HelperToMod | null {
-  const v = parse(line)
-  switch (v?.type) {
-    case 'ready': case 'speaking': case 'spoke': case 'interrupted': case 'quiet':
-      return { type: v.type }
-    case 'status': case 'segment':
-      return hasText(v) ? { type: v.type, text: v.text as string } : null
-    case 'error':
-      return typeof v.message === 'string' ? { type: 'error', message: v.message } : null
-    default:
-      return null
-  }
+// A known type with its fields, and nothing else; null for anything else.
+function parseWith(fields: Record<string, string[]>, line: string): Record<string, string> | null {
+  let v
+  try { v = JSON.parse(line) } catch { return null }
+  const want = typeof v?.type === 'string' && Object.hasOwn(fields, v.type) ? fields[v.type] : undefined
+  if (!want?.every(f => typeof v[f] === 'string')) return null
+  return Object.fromEntries(['type', ...want].map(f => [f, v[f]]))
 }
 
-export function parseModLine(line: string): ModToHelper | null {
-  const v = parse(line)
-  switch (v?.type) {
-    case 'listen': case 'pause': case 'stop': case 'exit':
-      return { type: v.type }
-    case 'say': case 'speak':
-      return hasText(v) ? { type: v.type, text: v.text as string } : null
-    default:
-      return null
-  }
-}
+export const parseHelperLine = (line: string) => parseWith(HELPER_FIELDS, line) as HelperToMod | null
+export const parseModLine = (line: string) => parseWith(MOD_FIELDS, line) as ModToHelper | null

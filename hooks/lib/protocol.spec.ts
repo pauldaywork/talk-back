@@ -18,3 +18,12 @@ test('junk and unknown types parse to null', () => {
   expect(parseModLine('{"type":"say","text":"Hi. "}')).toEqual({ type: 'say', text: 'Hi. ' })
   expect(parseModLine('{"type":"say"}')).toBeNull()
 })
+
+test('only known fields come through, and each must be a string', () => {
+  expect(parseHelperLine('{"type":"error","message":"boom","extra":1}')).toEqual({ type: 'error', message: 'boom' })
+  expect(parseHelperLine('{"type":"error","message":3}')).toBeNull()
+  expect(parseHelperLine('{"type":"status","text":"Starting…"}')).toEqual({ type: 'status', text: 'Starting…' })
+  expect(parseModLine('{"type":"exit","text":"x"}')).toEqual({ type: 'exit' })
+  expect(parseModLine('{"type":"toString"}')).toBeNull() // not an own key
+  for (const junk of ['null', '"listen"', '[]', '{}', '{"type":3}']) expect(parseModLine(junk)).toBeNull()
+})
