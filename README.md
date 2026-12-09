@@ -29,7 +29,7 @@ It saves `.conversations/2026-12-07 2130 Putting off the move.md`:
 ```markdown
 ---
 date: 2026-12-07T21:30
-tags: [mood/uneasy, moving, family]
+tags: [mood/uneasy, moving]
 ---
 # Putting off the move
 
