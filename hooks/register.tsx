@@ -223,6 +223,7 @@ export const register: Register = on => {
           title: { type: 'string', description: 'Under eight words.' },
           summary: { type: 'string', description: 'Two or three sentences, second person.' },
           tags: { type: 'array', items: { type: 'string' }, description: 'Three to six; one mood/<word>.' },
+          last_message_only_ends: { type: 'boolean', description: "True if the user's last message only asks to end or save the session, with nothing else in it." },
         },
         required: ['title', 'summary', 'tags'],
       },
@@ -279,7 +280,7 @@ export const register: Register = on => {
     if (e.tool === endTool) {
       const s = session
       if (!s?.isActive) return { deny: 'No journal session is running.' }
-      const path = await inOrder(() => s.saveHeader(parseHeader(JSON.stringify(e))))
+      const path = await inOrder(() => s.saveHeader(parseHeader(JSON.stringify(e)), e.last_message_only_ends === true))
       return { result: `Saved to ${path}. Now say a one-sentence goodbye.` }
     }
     if (!session?.isActive || isAllowedTool(e.tool, e, journalDir, cwd)) return next(e)

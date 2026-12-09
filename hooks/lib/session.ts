@@ -129,11 +129,13 @@ export class JournalSession {
     await this.record()
   }
 
-  async saveHeader(header: Header): Promise<string> {
+  // isEndRequest: the user's last turn only asks to end or save, as Claude judged it.
+  async saveHeader(header: Header, isEndRequest = false): Promise<string> {
     this.header = header
-    // The save question and its answer are not journal text.
+    // The save question and its answer, or a bare request to end, are not journal text.
     const last = this.turns.findLastIndex(t => t.who === 'claude')
     if (last >= 0 && /shall i save this\?/i.test(this.turns[last].text)) this.turns.length = last
+    else if (isEndRequest && this.turns.at(-1)?.who === 'you') this.turns.pop()
     this.live = undefined
     await this.save()
     const name = entryFileName(this.startedAt, header.title)

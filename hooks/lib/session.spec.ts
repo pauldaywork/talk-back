@@ -261,6 +261,27 @@ test('without the save question nothing is cut', async () => {
   expect(files.get(path)).toContain('**You:** Save this, please.')
 })
 
+test("a turn that only asks to end is cut when Claude says so", async () => {
+  await listening()
+  await s.onPrompt('I felt calm today.')
+  await s.onAnswer('That sounds good.')
+  await s.onPrompt("I'm done, save this.")
+  const path = await s.saveHeader({ title: 'Calm', summary: '', tags: [] }, true)
+  const entry = files.get(path)!
+  expect(entry).toContain('**You:** I felt calm today.')
+  expect(entry).toContain('**Claude:** That sounds good.')
+  expect(entry).not.toContain('save this')
+})
+
+test('after the save question, the turn before it is never cut', async () => {
+  await listening()
+  await s.onPrompt('I felt calm today.')
+  await s.onAnswer('Shall I save this?')
+  await s.onPrompt('yes')
+  const path = await s.saveHeader({ title: 'Calm', summary: '', tags: [] }, true)
+  expect(files.get(path)).toContain('**You:** I felt calm today.')
+})
+
 test('End & save writes the header and exits at once', async () => {
   await s.onHelper({ type: 'ready' })
   await s.onAnswer('Hi.')
