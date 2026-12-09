@@ -1,7 +1,7 @@
 {
   "name": "talk-back",
   "version": "0.1.0",
-  "description": "A hands-free spoken conversation: talk, hear Claude answer, saved to .conversations in the current folder.",
+  "description": "Hands-free spoken conversations with Claude Code: local speech recognition and voice on your GPU, only text goes to Claude.",
   "author": {
     "name": "Paul Day"
   },
