@@ -74,7 +74,7 @@ cd ~/notes && claude
 Then type `/talk-back`.
 
 - Entries go to `.conversations/` in that folder, made on the first
-  `/journal`. Start Claude in the same folder next time, so Claude can
+  `/talk-back`. Start Claude in the same folder next time, so Claude can
   search your earlier entries.
 - If that folder is a git repository, add `.conversations/` to its
   `.gitignore` so entries aren't committed.

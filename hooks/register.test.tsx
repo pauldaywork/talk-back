@@ -20,7 +20,7 @@ test('/talk-back is registered, and the tool guard is off while idle', async ($,
   on('tool.call', () => ({ result: {} }))
 
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
-  expect(commands).toContain('journal')
+  expect(commands).toContain('talk-back')
 
   const ran = await $.tool.call({ tool: 'Bash', command: 'ls' })
   expect(ran.deny).toBeUndefined()
@@ -84,7 +84,7 @@ test('a symlinked .conversations stops the session before anything is written', 
   on('state.set', (_, e, next) => next(e))
 
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
-  expect((await $.command.run({ command: 'journal', ...TYPED, args: '' })).text).toContain('is a symlink')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: '' })).text).toContain('is a symlink')
   await new Promise(r => setTimeout(r, 50)) // the status write is not awaited
   expect(opened).toBe(false)
   expect(ran.some(a => a[0] === 'mkdir')).toBe(false)
