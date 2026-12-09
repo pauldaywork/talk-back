@@ -326,6 +326,7 @@ claude plugin install talk-back@pauldaywork
 ```text
 .claude-plugin/    plugin and marketplace manifests
 hooks/             the mod: /talk-back, the band, the tool guard
+  settings.ts      /talk-back mic, voice and tone
   lib/             session, reply rule, prompts, entry format, mic list
 shared/            used by both: the mod–helper protocol, voices and tones
 helper/            the helper: mic, Silero, Parakeet, Qwen3-TTS, speakers

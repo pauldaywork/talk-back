@@ -6,8 +6,7 @@ import { END_TOOL, isAllowedTool } from './lib/journalGuard.ts'
 import { HEADER_SYSTEM_PROMPT, JOURNAL_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
 import { encodeLine, parseHelperLine } from '../shared/protocol.ts'
 import { JournalSession } from './lib/session.ts'
-import { micList, parseMics } from './lib/mics.ts'
-import { JOURNAL_TONES, TONES, VOICES, WORK_TONES } from '../shared/voices.ts'
+import { chooseMic, chooseTone, chooseVoice, helperEnv, micTest } from './settings.ts'
 
 const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as JournalStatus)
 
@@ -29,81 +28,6 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
   const done = queue.then(work)
   queue = done.catch(() => undefined)
   return done
-}
-
-// A /talk-back pick, kept across sessions; unset when none was made.
-const stored = async ($: EngineInterface, key: string) => (await $.store.get(key)) as string | undefined
-
-const MIC_KEY = 'mic' // the chosen mic's PipeWire node name; unset follows the system default
-
-const listMics = async ($: EngineInterface) => parseMics((await $.process.run(['pw-dump'])).stdout)
-
-// `/talk-back mic` lists the mics; `/talk-back mic <n>` picks one, 0 the system default.
-async function chooseMic($: EngineInterface, pick: string): Promise<string> {
-  const { mics, systemDefault } = await listMics($)
-  const chosen = await stored($, MIC_KEY)
-  if (!pick) return micList(mics, chosen, systemDefault)
-  const n = Number(pick)
-  if (n === 0) { await $.store.delete(MIC_KEY); return 'talk-back will follow the system default mic.' }
-  const mic = Number.isInteger(n) ? mics[n - 1] : undefined
-  if (!mic) return `There is no mic ${pick}.\n${micList(mics, chosen, systemDefault)}`
-  await $.store.set(MIC_KEY, mic.name)
-  return `talk-back will use ${mic.label}. It takes effect at the next /talk-back.`
-}
-
-// The chosen mic for the helper, unless it is unplugged: then the system default.
-// Never throws: a mic problem never blocks the session.
-async function micEnv($: EngineInterface): Promise<Record<string, string>> {
-  const chosen = await stored($, MIC_KEY).catch(() => undefined)
-  if (!chosen) return {}
-  const mics = await listMics($).then(r => r.mics, () => undefined)
-  if (!mics || mics.some(m => m.name === chosen)) return { TALKBACK_MIC_TARGET: chosen } // !mics: can't tell, try it
-  $.ui.toast("The mic you chose isn't plugged in, so the system default is used.")
-  return {}
-}
-
-// A list of names, ✓ on the chosen one.
-const ticked = (names: string[], chosen: string) => names.map(n => (n === chosen ? `${n} ✓` : n)).join(', ')
-
-const VOICE_KEY = 'voice'
-
-// `/talk-back voice` shows the voices; `/talk-back voice <name>` picks one.
-async function chooseVoice($: EngineInterface, pick: string): Promise<string> {
-  const chosen = (await stored($, VOICE_KEY)) ?? VOICES[0]
-  const name = pick.toLowerCase()
-  if (VOICES.includes(name)) {
-    await $.store.set(VOICE_KEY, name)
-    return `talk-back will speak as ${name}. It takes effect at the next /talk-back.`
-  }
-  return `${pick ? `There is no voice ${pick}. ` : ''}Voices: ${ticked(VOICES, chosen)}. Pick one with /talk-back voice <name>.`
-}
-
-const TONE_KEY = 'tone'
-
-// `/talk-back tone` shows the tones; `/talk-back tone <name>` picks one.
-async function chooseTone($: EngineInterface, pick: string): Promise<string> {
-  const chosen = (await stored($, TONE_KEY)) ?? 'warm'
-  const name = pick.toLowerCase()
-  if (Object.hasOwn(TONES, name)) {
-    await $.store.set(TONE_KEY, name)
-    return `talk-back will speak in the ${name} tone. It takes effect at the next /talk-back.`
-  }
-  const list = (tones: Record<string, string>) => ticked(Object.keys(tones), chosen)
-  return `${pick ? `There is no tone ${pick}. ` : ''}Journal: ${list(JOURNAL_TONES)}. Work: ${list(WORK_TONES)}. Pick one with /talk-back tone <name>.`
-}
-
-// Records, plays back and reports levels from the mic a session would use.
-async function micTest($: EngineInterface) {
-  const env = await micEnv($)
-  const r = await $.process.run(['bun', `${$.plugin.root}/helper/micTest.ts`], { env, timeoutMs: 15000 })
-  if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `exit ${r.exitCode}`)
-  const { peakDb, rmsDb, verdict } = JSON.parse(r.stdout.trim().split('\n').pop()!)
-  const advice = {
-    silent: 'Heard nothing: check the mic is unmuted, or pick another with /talk-back mic.',
-    quiet: 'Quiet: raise its input volume in your sound settings (for the default mic: wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 0.8).',
-    fine: 'Level is fine.',
-  }[verdict as 'silent' | 'quiet' | 'fine']
-  $.ui.toast(`Mic test: peak ${peakDb} dBFS, RMS ${rmsDb} dBFS. ${advice}`)
 }
 
 // A marketplace install is only the repository: the helper's packages come later.
@@ -144,11 +68,7 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
   let opened: { token: Child }
   try {
     await prepare($)
-    const env = await micEnv($)
-    const voice = await stored($, VOICE_KEY).catch(() => undefined)
-    if (voice) env.TALKBACK_VOICE = voice
-    const tone = await stored($, TONE_KEY).catch(() => undefined)
-    if (tone && Object.hasOwn(TONES, tone)) env.TALKBACK_INSTRUCTIONS = TONES[tone]
+    const env = await helperEnv($)
     opened = await $.process.open({ argv: ['bun', `${$.plugin.root}/helper/main.ts`], cwd: $.plugin.root, env })
   } catch (err) {
     const message = `The voice helper did not start: ${String(err)}.`
