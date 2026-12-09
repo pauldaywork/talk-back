@@ -8,7 +8,7 @@
     {
       "name": "talk-back",
       "source": "./",
-      "description": "A hands-free spoken journal in Claude Code."
+      "description": "A hands-free spoken conversation in Claude Code."
     }
   ]
 }

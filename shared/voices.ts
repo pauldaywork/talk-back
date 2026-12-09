@@ -2,7 +2,7 @@
 export const VOICES = ['ryan', 'sohee']
 
 // TTS instructions only; Claude's words and prompts don't change. warm is the default.
-export const JOURNAL_TONES: Record<string, string> = {
+export const CONVERSATION_TONES: Record<string, string> = {
   warm: 'Speak in a warm, gentle, unhurried tone.',
   calm: 'Speak in a calm, relaxed, peaceful tone, slowly and evenly.',
   gentle: 'Speak gently and kindly, with tender, patient care.',
@@ -15,4 +15,4 @@ export const WORK_TONES: Record<string, string> = {
   focused: 'Speak in a calm, neutral, measured tone, with even pacing.',
   coach: 'Speak in an upbeat, encouraging, energetic tone.',
 }
-export const TONES = { ...JOURNAL_TONES, ...WORK_TONES }
+export const TONES = { ...CONVERSATION_TONES, ...WORK_TONES }

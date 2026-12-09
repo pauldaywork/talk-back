@@ -1,12 +1,10 @@
-# talk-back
+# Talk Back
 
-A spoken journal in Claude Code. Type `/talk-back`, talk, and Claude talks
-back. Each session is saved as a markdown entry in `.conversations/`, in
-the folder you started Claude from.
+A Claude Code mod that starts a 2 way spoken conversation. Start a claude session and type `/talk-back`, talk, and Claude talks back. 
 
-- For reflection, not coding.
-- Mic, speech recognition and voice all run on your machine. Only the text
-  goes to Claude.
+- TTS, VAD and STT are local and fit on 8gb GPU.
+- Claude for generating text response.
+- Each session is saved as a markdown entry in `.conversations/`, in the folder you started Claude from.
 - **Linux only, with PipeWire and an NVIDIA GPU.** No macOS or Windows.
 
 ## What a session is like
@@ -140,7 +138,7 @@ alias. `--pull` also downloads the images.
 ```mermaid
 flowchart LR
     Claude["Claude<br/>(text only)"]
-    Journal[(".conversations/*.md")]
+    Conversation[(".conversations/*.md")]
 
     subgraph cc["Claude Code"]
         Mod["the mod<br/>hooks/"]
@@ -157,7 +155,7 @@ flowchart LR
 
     Mod <-->|"JSON lines"| Helper
     Mod <-->|"turns and replies"| Claude
-    Mod -->|"writes"| Journal
+    Mod -->|"writes"| Conversation
     Mic --> Helper
     Helper <--> VAD
     Helper <-->|"speech → text"| STT
@@ -188,7 +186,7 @@ only how the voice sounds, not what Claude says.
 
 | Tone | For | Instruction |
 | --- | --- | --- |
-| `warm` (default) | Journalling | Speak in a warm, gentle, unhurried tone. |
+| `warm` (default) | Conversation | Speak in a warm, gentle, unhurried tone. |
 | `calm` | Settling a busy mind | Speak in a calm, relaxed, peaceful tone, slowly and evenly. |
 | `gentle` | Tender or vulnerable topics | Speak gently and kindly, with tender, patient care. |
 | `quiet` | Late-night wind-down | Speak softly and slowly, in a hushed, soothing tone. |

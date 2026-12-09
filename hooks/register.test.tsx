@@ -132,7 +132,7 @@ test('when the helper stream fails, the session ends and the guard lifts', async
   expect((await $.tool.call({ tool: 'Bash', command: 'ls' })).deny).toBeUndefined()
 })
 
-for (const listed of ['end_journal_session', 'mcp__talk-back__end_journal_session']) {
+for (const listed of ['end_conversation_session', 'mcp__talk-back__end_conversation_session']) {
   test(`the end tool saves at tool.call, with no permission check, listed as ${listed}`, async ($, on) => {
     const files = new Map<string, string>()
     let checks = 0
@@ -253,7 +253,7 @@ test('/talk-back tone lists the tones, and a pick is kept and used', async ($, o
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
 
   const list = (await $.command.run({ command: 'talk-back', ...TYPED, args: 'tone' })).text
-  expect(list).toContain('Journal: warm ✓, calm, gentle, quiet, bright, steady')
+  expect(list).toContain('Conversation: warm ✓, calm, gentle, quiet, bright, steady')
   expect(list).toContain('Work: brisk, focused, coach')
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'tone Quiet' })).text).toContain('speak in the quiet tone')
   expect(store.get('tone')).toBe('quiet')

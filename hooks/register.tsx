@@ -1,23 +1,23 @@
 import { atom, read, update } from 'claude-code'
 import type { Child, EngineInterface, Register } from 'claude-code'
 
-import type { JournalStatus } from '../types'
-import { END_TOOL, isAllowedTool } from './lib/journalGuard.ts'
-import { HEADER_SYSTEM_PROMPT, JOURNAL_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
+import type { ConversationStatus } from '../types'
+import { END_TOOL, isAllowedTool } from './lib/conversationGuard.ts'
+import { HEADER_SYSTEM_PROMPT, CONVERSATION_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
 import { encodeLine, parseHelperLine } from '../shared/protocol.ts'
-import { JournalSession } from './lib/session.ts'
+import { ConversationSession } from './lib/session.ts'
 import { chooseMic, chooseTone, chooseVoice, helperEnv, micTest } from './settings.ts'
 
-const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as JournalStatus)
+const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as ConversationStatus)
 
-const LABEL: Record<JournalStatus['kind'], string> = {
+const LABEL: Record<ConversationStatus['kind'], string> = {
   idle: '', starting: 'Starting voice services…', listening: '🎙 Listening',
   thinking: 'Thinking…', speaking: '🔊 Speaking', error: '⚠',
 }
 
-let session: JournalSession | undefined
+let session: ConversationSession | undefined
 let token: Child | undefined // the helper, held open on both pipes
-let journalDir = ''
+let conversationDir = ''
 let cwd = ''
 let endTool = '' // the end tool's name as the engine listed it
 
@@ -36,10 +36,10 @@ const isInstalled = ($: EngineInterface) => $.fs.exists(`${$.plugin.root}/node_m
 // Makes ./.conversations and installs the helper's packages, once, on the first /talk-back.
 async function prepare($: EngineInterface): Promise<void> {
   // A cloned repo could ship .conversations as a link to somewhere private.
-  if ((await $.process.run(['test', '!', '-L', journalDir])).exitCode !== 0) {
-    throw new Error(`${journalDir} is a symlink; talk-back only writes to a real folder.`)
+  if ((await $.process.run(['test', '!', '-L', conversationDir])).exitCode !== 0) {
+    throw new Error(`${conversationDir} is a symlink; talk-back only writes to a real folder.`)
   }
-  await $.process.run(['mkdir', '-p', journalDir])
+  await $.process.run(['mkdir', '-p', conversationDir])
   if (await isInstalled($)) return
   const ran = await $.process
     .run(['bun', 'install', '--frozen-lockfile'], { cwd: $.plugin.root, timeoutMs: 300_000 })
@@ -49,7 +49,7 @@ async function prepare($: EngineInterface): Promise<void> {
 
 // Answers why the helper did not start, or nothing once it runs.
 async function startSession($: EngineInterface): Promise<string | undefined> {
-  const s = new JournalSession({
+  const s = new ConversationSession({
     send: msg => { if (token) void $.process.send({ token, text: encodeLine(msg) }) },
     // asUser: the words are the user's, not a message framed as the plugin's.
     submit: text => { void $.prompt.submit({ text, asUser: true }) },
@@ -62,7 +62,7 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
     notice: text => $.ui.toast(text),
     setStatus: st => { void update($, status, () => st) },
     now: () => new Date(),
-  }, journalDir)
+  }, conversationDir)
   session = s
   s.start()
   let opened: { token: Child }
@@ -83,7 +83,7 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
 }
 
 // Feeds the helper's stdout lines to the session until the helper exits.
-async function readHelper($: EngineInterface, s: JournalSession, helper: Child): Promise<void> {
+async function readHelper($: EngineInterface, s: ConversationSession, helper: Child): Promise<void> {
   let rest = ''
   try {
     for (;;) {
@@ -122,14 +122,14 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     cwd = e.cwd
-    journalDir = `${e.cwd}/.conversations`
+    conversationDir = `${e.cwd}/.conversations`
     await $.command.register({
-      name: 'talk-back', description: 'Start a spoken journal session (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice; /talk-back tone picks the speaking tone)',
+      name: 'talk-back', description: 'Start a spoken conversation (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice; /talk-back tone picks the speaking tone)',
       argumentHint: '[end | mic [number | test] | voice [ryan | sohee] | tone [name]]',
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
-      description: 'Save and end the voice journal session. Call only after the user agrees to save.',
+      description: 'Save and end the voice conversation. Call only after the user agrees to save.',
       isDeferred: false,
       inputSchema: {
         type: 'object',
@@ -148,7 +148,7 @@ export const register: Register = on => {
   on('command.run', { command: 'talk-back' }, async ($, e) => {
     const [verb = '', pick = ''] = e.args.trim().split(/\s+/)
     if (verb === 'mic' && pick === 'test') {
-      if (session?.isActive) return { text: 'A journal session is holding the mic. Run /talk-back end first.' }
+      if (session?.isActive) return { text: 'A conversation is holding the mic. Run /talk-back end first.' }
       // In the background: recording and playback outlast the hook's budget.
       void micTest($).catch(err => $.ui.toast(`Mic test failed: ${String(err)}`))
       return { text: 'Recording for 4 seconds — speak now…' }
@@ -159,33 +159,33 @@ export const register: Register = on => {
       return { text: await chooseMic($, pick).catch(err => `Couldn't list the mics: ${String(err)}`) }
     }
     if (e.args.trim() === 'end') {
-      if (!session?.isActive) return { text: 'No journal session is running.' }
+      if (!session?.isActive) return { text: 'No conversation is running.' }
       // In the background: a Haiku call and the queue can outlast the hook's budget.
       void endNow($).catch(err => $.ui.log(`talk-back: saving failed: ${String(err)}`, { to: 'debug' }))
-      return { text: 'Saving your journal…' }
+      return { text: 'Saving your conversation…' }
     }
-    if (session?.isActive) return { text: 'A journal session is already running.' }
+    if (session?.isActive) return { text: 'A conversation is already running.' }
     if (!(await isInstalled($))) {
       // In the background: a first bun install can outlast the hook's budget. The band shows how it goes.
       void startSession($)
-      return { text: `Setting up talk-back for its first run… Entries go to ${journalDir}.` }
+      return { text: `Setting up talk-back for its first run… Entries go to ${conversationDir}.` }
     }
     const failed = await startSession($)
     if (failed) return { text: failed }
-    return { text: `Journal session started. Entries go to ${journalDir}.` }
+    return { text: `Conversation started. Entries go to ${conversationDir}.` }
   })
 
   on('prompt.compose', async ($, e, next) => {
     const composed = await next(e)
     if (!session?.isActive) return composed
     return {
-      sections: [...composed.sections, { id: 'talk-back:journal', text: JOURNAL_SYSTEM_PROMPT, scope: 'session' }],
+      sections: [...composed.sections, { id: 'talk-back:conversation', text: CONVERSATION_SYSTEM_PROMPT, scope: 'session' }],
     }
   })
 
   on('prompt.submit', async ($, e, next) => {
     const s = session
-    if (s && !e.command) await inOrder(() => s.onPrompt(e.text)) // a slash command isn't journal text
+    if (s && !e.command) await inOrder(() => s.onPrompt(e.text)) // a slash command isn't conversation text
     return next(e)
   })
 
@@ -193,12 +193,12 @@ export const register: Register = on => {
     // The end tool is served here, ahead of the permission check: no prompt mid-session.
     if (e.tool === endTool) {
       const s = session
-      if (!s?.isActive) return { deny: 'No journal session is running.' }
+      if (!s?.isActive) return { deny: 'No conversation is running.' }
       const path = await inOrder(() => s.saveHeader(parseHeader(JSON.stringify(e)), e.last_message_only_ends === true))
       return { result: `Saved to ${path}. Now say a one-sentence goodbye.` }
     }
-    if (!session?.isActive || isAllowedTool(e.tool, e, journalDir, cwd)) return next(e)
-    return { deny: `During a journal session Claude can only read ${journalDir}.` }
+    if (!session?.isActive || isAllowedTool(e.tool, e, conversationDir, cwd)) return next(e)
+    return { deny: `During a conversation Claude can only read ${conversationDir}.` }
   }).catch(($, e, next) => (next.called ? next(e) : { deny: 'talk-back: its guard failed.' }))
 
   // Claude's reply is said sentence by sentence as it is written, not after the turn.

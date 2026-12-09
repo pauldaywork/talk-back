@@ -30,7 +30,7 @@ touch "$bashrc"
 sed -i "/^$begin\$/,/^$end\$/d" "$bashrc"
 cat >>"$bashrc" <<EOF
 $begin
-# Starts a spoken journal session in the current folder.
+# Starts a spoken conversation in the current folder.
 alias talk-back='claude "/talk-back"'
 $end
 EOF

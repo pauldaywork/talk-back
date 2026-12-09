@@ -1,7 +1,7 @@
 // The /talk-back settings, kept across sessions: the mic, the voice and the tone.
 import type { EngineInterface } from 'claude-code'
 
-import { JOURNAL_TONES, TONES, VOICES, WORK_TONES } from '../shared/voices.ts'
+import { CONVERSATION_TONES, TONES, VOICES, WORK_TONES } from '../shared/voices.ts'
 import { micList, parseMics } from './lib/mics.ts'
 
 // A /talk-back pick, kept across sessions; unset when none was made.
@@ -66,7 +66,7 @@ export async function chooseTone($: EngineInterface, pick: string): Promise<stri
     return `talk-back will speak in the ${name} tone. It takes effect at the next /talk-back.`
   }
   const list = (tones: Record<string, string>) => ticked(Object.keys(tones), chosen)
-  return `${pick ? `There is no tone ${pick}. ` : ''}Journal: ${list(JOURNAL_TONES)}. Work: ${list(WORK_TONES)}. Pick one with /talk-back tone <name>.`
+  return `${pick ? `There is no tone ${pick}. ` : ''}Conversation: ${list(CONVERSATION_TONES)}. Work: ${list(WORK_TONES)}. Pick one with /talk-back tone <name>.`
 }
 
 // Records, plays back and reports levels from the mic a session would use.

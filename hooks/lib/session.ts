@@ -1,4 +1,4 @@
-import type { JournalStatus } from './status.ts'
+import type { ConversationStatus } from './status.ts'
 import type { HelperToMod, ModToHelper } from '../../shared/protocol.ts'
 import { OPENING_PROMPT } from './prompts.ts'
 import { type Header, type Turn, entryFileName, renderEntry } from './transcript.ts'
@@ -11,11 +11,11 @@ export type Effects = {
   rename(from: string, to: string): Promise<void>
   exists(path: string): Promise<boolean>
   notice(text: string): void
-  setStatus(status: JournalStatus): void
+  setStatus(status: ConversationStatus): void
   now(): Date
 }
 
-export class JournalSession {
+export class ConversationSession {
   isActive = false
   private startedAt = new Date(0)
   private path = '' // chosen at the first save, clear of other entries
@@ -31,7 +31,7 @@ export class JournalSession {
   private isAnsweringClaude = false // Claude's last reply ended with a question
   private hasSaid = false // this turn's text went to the helper as Claude wrote it
 
-  constructor(private fx: Effects, private journalDir: string) {}
+  constructor(private fx: Effects, private conversationDir: string) {}
 
   // A session is used once: register builds a new one for each /talk-back.
   start(): void {
@@ -112,7 +112,7 @@ export class JournalSession {
       return this.replyDone()
     }
     this.fx.send({ type: 'speak', text: hasSaid ? '' : text }) // all of it was said as it streamed
-    if (this.isEnding) return // the goodbye is spoken, not journal text
+    if (this.isEnding) return // the goodbye is spoken, not conversation text
     this.turns.push({ who: 'claude', text })
     this.live = undefined
     this.isAnsweringClaude = asksQuestion(text)
@@ -122,14 +122,14 @@ export class JournalSession {
   // isEndRequest: the user's last turn only asks to end or save, as Claude judged it.
   async saveHeader(header: Header, isEndRequest = false): Promise<string> {
     this.header = header
-    // The save question and its answer, or a bare request to end, are not journal text.
+    // The save question and its answer, or a bare request to end, are not conversation text.
     const last = this.turns.findLastIndex(t => t.who === 'claude')
     if (last >= 0 && /shall i save this\?/i.test(this.turns[last].text)) this.turns.length = last
     else if (isEndRequest && this.turns.at(-1)?.who === 'you') this.turns.pop()
     this.live = undefined
     await this.save()
     const name = entryFileName(this.startedAt, header.title)
-    const titled = `${this.journalDir}/${name}`
+    const titled = `${this.conversationDir}/${name}`
     if (name !== entryFileName(this.startedAt) && titled !== this.path) {
       const next = await this.freePath(titled)
       await this.fx.rename(this.path, next)
@@ -189,7 +189,7 @@ export class JournalSession {
   }
 
   private async save(): Promise<void> {
-    this.path ||= await this.freePath(`${this.journalDir}/${entryFileName(this.startedAt)}`)
+    this.path ||= await this.freePath(`${this.conversationDir}/${entryFileName(this.startedAt)}`)
     await this.fx.write(this.path, renderEntry(this.startedAt, this.turns, this.header))
   }
 

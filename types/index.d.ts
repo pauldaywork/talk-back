@@ -1,4 +1,4 @@
-export type JournalStatus =
+export type ConversationStatus =
   | { kind: 'idle' }
   | { kind: 'starting'; text?: string } // text: the helper's progress, once it has some
   | { kind: 'listening' }
@@ -8,6 +8,6 @@ export type JournalStatus =
 
 declare module 'claude-code' {
   interface PluginState {
-    'talk-back': { status: JournalStatus }
+    'talk-back': { status: ConversationStatus }
   }
 }

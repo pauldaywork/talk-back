@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { parseHelperLine } from '../shared/protocol.ts'
 import { OPENING_PROMPT } from '../hooks/lib/prompts.ts'
-import { JournalSession } from '../hooks/lib/session.ts'
+import { ConversationSession } from '../hooks/lib/session.ts'
 import { tmpdir } from 'node:os'
 import { loadConfig } from './config.ts'
 import { synthesize } from './speaker.ts'
@@ -38,7 +38,7 @@ test.if(live)('statements wait for a question or a long silence; a short answer 
     stdin: 'pipe', stdout: 'pipe', env: { ...process.env, TALKBACK_MIC_PCM: file },
   })
   const replies = ['Hi. What is on your mind tonight?', 'That sounds tiring. Shall I save this?', 'Saved.']
-  const session: JournalSession = new JournalSession({
+  const session: ConversationSession = new ConversationSession({
     // A scripted reply is "spoken" at once instead of played.
     send: msg => {
       if (msg.type === 'speak') setTimeout(() => void session.onHelper({ type: 'spoke' }), 0)

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { isAllowedTool } from './journalGuard.ts'
+import { isAllowedTool } from './conversationGuard.ts'
 
 const J = '/p/.conversations'
 const C = '/p'
@@ -18,8 +18,8 @@ test.each([
   ['Glob', { pattern: '*.md', path: '/etc' }, false],
   ['Bash', { command: 'ls' }, false],
   ['Write', { file_path: '/p/.conversations/x.md' }, false],
-  ['mcp__talk-back__end_journal_session', {}, true],
-  ['end_journal_session', {}, true],
+  ['mcp__talk-back__end_conversation_session', {}, true],
+  ['end_conversation_session', {}, true],
 ])('%s %o → %p', (tool, input, expected) => {
   expect(isAllowedTool(tool, input, J, C)).toBe(expected)
 })
@@ -31,7 +31,7 @@ test.each([
   ['Glob', { pattern: '**/*.md', path: '/p/.conversations' }, true],
   ['Grep', { pattern: 'move', path: '.conversations', glob: '../*' }, false],
   ['Grep', { pattern: 'move', path: '.conversations', glob: '*.md' }, true],
-  ['mcp__other__end_journal_session', {}, false],
+  ['mcp__other__end_conversation_session', {}, false],
 ])('guards patterns and tool names: %s %o → %p', (tool, input, expected) => {
   expect(isAllowedTool(tool, input, J, C)).toBe(expected)
 })

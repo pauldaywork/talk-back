@@ -1,11 +1,11 @@
 import type { Header } from './transcript.ts'
 
 export const OPENING_PROMPT =
-  'Start my journal session: greet me in one short sentence and ask what is on my mind.'
+  'Start our conversation: greet me in one short sentence and ask what is on my mind.'
 
-export const JOURNAL_SYSTEM_PROMPT = `# Voice journal session
+export const CONVERSATION_SYSTEM_PROMPT = `# Voice conversation
 
-You are the user's conversation partner in a spoken journal. They are
+You are the user's partner in a spoken conversation. They are
 talking out loud and hear your replies through text to speech. Don't call
 them by a name unless they tell you one.
 
@@ -17,21 +17,21 @@ them by a name unless they tell you one.
 - Reply in short spoken sentences, usually two to five. No markdown, lists,
   headings, tables, code, emoji or links. Write numbers and abbreviations the
   way they are said.
-- Earlier journal entries are markdown files in .conversations in the
+- Earlier conversations are markdown files in .conversations in the
   current folder. When the user refers to something from before, or asks,
   search them with Grep and Glob, passing .conversations as the path, and
   read them with Read. Do not load them otherwise. You have no other tools.
 - When the user seems to be wrapping up, ask "Shall I save this?" Only after
-  they agree, call end_journal_session with a short title, a two or three
+  they agree, call end_conversation_session with a short title, a two or three
   sentence summary in the second person, and three to six lowercase tags
   (one of them mood/<word>). Then say a one-sentence goodbye.`
 
-export const HEADER_SYSTEM_PROMPT = `You title journal entries. Reply with JSON only:
+export const HEADER_SYSTEM_PROMPT = `You title saved conversations. Reply with JSON only:
 {"title": "...", "summary": "...", "tags": ["mood/...", "..."]}
 title: under eight words. summary: two or three sentences in the second
 person. tags: three to six, lowercase, one of them mood/<word>.`
 
-const FALLBACK: Header = { title: 'Journal entry', summary: '', tags: [] }
+const FALLBACK: Header = { title: 'Untitled conversation', summary: '', tags: [] }
 
 export function parseHeader(text: string): Header {
   try {

@@ -1,18 +1,18 @@
 import { beforeEach, expect, test } from 'bun:test'
 import type { ModToHelper } from '../../shared/protocol.ts'
 import { OPENING_PROMPT, parseHeader } from './prompts.ts'
-import { type Effects, JournalSession } from './session.ts'
-import type { JournalStatus } from './status.ts'
+import { type Effects, ConversationSession } from './session.ts'
+import type { ConversationStatus } from './status.ts'
 
 let sent: ModToHelper[]
 let submitted: string[]
 let files: Map<string, string>
 let statuses: string[]
-let lastStatus: JournalStatus
+let lastStatus: ConversationStatus
 let messages: string[]
 let notices: string[]
 let failWrites: boolean
-let s: JournalSession
+let s: ConversationSession
 
 beforeEach(() => {
   sent = []; submitted = []; files = new Map(); statuses = []; messages = []; notices = []
@@ -27,7 +27,7 @@ beforeEach(() => {
     setStatus: st => { lastStatus = st; statuses.push(st.kind); if (st.kind === 'error') messages.push(st.message) },
     now: () => new Date(2026, 11, 7, 21, 30),
   }
-  s = new JournalSession(fx, '/j')
+  s = new ConversationSession(fx, '/j')
   s.start()
 })
 
@@ -38,7 +38,7 @@ test('starting waits for the helper, then asks Claude to greet', async () => {
   await s.onHelper({ type: 'ready' })
   expect(submitted).toEqual([OPENING_PROMPT])
   await s.onPrompt(OPENING_PROMPT) // the engine echoes it back
-  expect(files.get(OPEN)).toBeUndefined() // the opening prompt isn't journal text
+  expect(files.get(OPEN)).toBeUndefined() // the opening prompt isn't conversation text
 })
 
 test("Claude's answer is saved and spoken, then it listens", async () => {
@@ -78,7 +78,7 @@ test('a streamed turn that ends empty or aborted still ends the reply in the hel
 })
 
 test('nothing is said while no session runs', () => {
-  s = new JournalSession({ send: m => { sent.push(m) } } as Effects, '/j')
+  s = new ConversationSession({ send: m => { sent.push(m) } } as Effects, '/j')
   s.onText('Hi. ')
   expect(sent).toEqual([])
 })
