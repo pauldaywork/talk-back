@@ -348,3 +348,15 @@ MIT, see [LICENSE](LICENSE). Includes:
 - Markdown stripping adapted from
   [privateer-speak](https://pi.dev/packages/privateer-speak) by Patrick
   (zahnno), MIT.
+
+Runs on, downloaded at setup and not included:
+
+- [achetronic/parakeet](https://github.com/achetronic/parakeet), Apache 2.0,
+  serving NVIDIA's
+  [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3),
+  CC-BY-4.0.
+- [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp) by
+  ServeurpersoCom, MIT, serving
+  [Qwen3-TTS 1.7B CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice)
+  by the Qwen team, Apache 2.0, as
+  [Serveurperso/Qwen3-TTS-GGUF](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF).
