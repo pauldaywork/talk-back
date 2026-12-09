@@ -70,7 +70,7 @@ export class JournalSession {
         return
       case 'spoke':
       case 'interrupted':
-        return this.isEnding ? this.close() : this.listen()
+        return this.replyDone()
       case 'error':
         // Before ready it is why the helper could not start; after, one miss.
         if (this.isReady) this.fx.notice(msg.message)
@@ -108,7 +108,7 @@ export class JournalSession {
     this.hasSaid = false
     if (isAborted || !text.trim()) {
       if (hasSaid) return this.fx.send({ type: 'speak', text: '' }) // the helper ends the reply: spoke follows
-      return this.isEnding ? this.close() : this.listen()
+      return this.replyDone()
     }
     this.fx.send({ type: 'speak', text: hasSaid ? '' : text }) // all of it was said as it streamed
     if (this.isEnding) return // the goodbye is spoken, not journal text
@@ -155,6 +155,11 @@ export class JournalSession {
     this.fx.send({ type: 'exit' })
     this.isActive = false
     this.fx.setStatus({ kind: 'idle' })
+  }
+
+  // Claude's reply is over: after the goodbye the session ends, otherwise the user's turn.
+  private replyDone(): Promise<void> | void {
+    return this.isEnding ? this.close() : this.listen()
   }
 
   private sendHeard(): void {
