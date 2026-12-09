@@ -137,7 +137,7 @@ export class ConversationSession {
     else if (isEndRequest && this.turns.at(-1)?.who === 'you') this.turns.pop()
     this.live = undefined
     if (isNewTopic && !this.turns.some(t => t.who === 'you')) {
-      if (this.path) await this.fx.remove(this.path) // nothing said: no entry
+      if (this.path) await this.fx.remove(this.path).catch(err => this.fx.notice(`Couldn't remove the empty entry: ${String(err)}`)) // nothing said: no entry
       this.newEntry()
       return ''
     }

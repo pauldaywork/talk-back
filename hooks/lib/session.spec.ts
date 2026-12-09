@@ -12,19 +12,20 @@ let lastStatus: ConversationStatus
 let messages: string[]
 let notices: string[]
 let failWrites: boolean
+let failRemoves: boolean
 let clock: Date
 let s: ConversationSession
 
 beforeEach(() => {
   sent = []; submitted = []; files = new Map(); statuses = []; messages = []; notices = []
-  failWrites = false
-  clock = new Date(2026, 11, 7, 21, 30)
+  failWrites = false; failRemoves = false
+  clock =new Date(2026, 11, 7, 21, 30)
   const fx: Effects = {
     send: m => { sent.push(m) },
     submit: t => { submitted.push(t) },
     write: async (p, c) => { if (failWrites) throw new Error('disk full'); files.set(p, c) },
     rename: async (a, b) => { files.set(b, files.get(a)!); files.delete(a) },
-    remove: async p => { files.delete(p) },
+    remove: async p => { if (failRemoves) throw new Error('gone'); files.delete(p) },
     exists: async p => files.has(p),
     notice: t => { notices.push(t) },
     setStatus: st => { lastStatus = st; statuses.push(st.kind); if (st.kind === 'error') messages.push(st.message) },
@@ -205,6 +206,17 @@ test('a failed write still speaks the answer', async () => {
   await s.onAnswer('Hello.')
   expect(sent.at(-1)).toEqual({ type: 'speak', text: 'Hello.' })
   expect(notices[0]).toContain('disk full')
+})
+
+test('a failed removal of an empty entry is shown, and the new topic still starts', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: 'Can we change topic?' })
+  failRemoves = true
+  expect(await s.saveHeader({ title: 'Empty', summary: '', tags: [] }, true, true)).toBe('')
+  expect(notices.at(-1)).toContain('gone')
+  await s.onAnswer("What's next?")
+  await s.onHelper({ type: 'spoke' })
+  expect(statuses.at(-1)).toBe('listening')
 })
 
 test('words not yet sent are in the entry when End & save runs', async () => {

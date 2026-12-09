@@ -27,8 +27,8 @@ them by a name unless they tell you one.
   (one of them mood/<word>). Then say a one-sentence goodbye.
 - When the user asks to start a new chat or change topic, that is their
   consent: don't ask to save. Call end_conversation_session at once with
-  start_new true and the same title, summary and tags for the conversation so
-  far, with last_message_only_ends true if their message only asks for the
+  start_new true and a title, summary and tags as above, for the conversation
+  so far, with last_message_only_ends true if their message only asks for the
   change. Then say one short line inviting the new topic.`
 
 export const HEADER_SYSTEM_PROMPT = `You title saved conversations. Reply with JSON only:
