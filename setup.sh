@@ -17,7 +17,7 @@ need bun "runs the voice helper (https://bun.sh)"
 need docker "runs Parakeet and Qwen3-TTS"
 need pw-record "PipeWire, for the microphone"
 need pw-play "PipeWire, for the speakers"
-need pw-dump "PipeWire, for /journal mic"
+need pw-dump "PipeWire, for /talk-back mic"
 if [ "$missing" = 1 ]; then echo "Install what's missing, then run this again."; exit 1; fi
 if ! docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q nvidia; then
   echo "  ! Docker has no nvidia runtime: install the NVIDIA Container Toolkit, or the voice services won't start."
@@ -31,10 +31,10 @@ sed -i "/^$begin\$/,/^$end\$/d" "$bashrc"
 cat >>"$bashrc" <<EOF
 $begin
 # Starts a spoken journal session in ~/Journal; your shell stays where it was.
-alias journal='(cd ~/Journal && claude "/journal")'
+alias talk-back='(cd ~/Journal && claude "/talk-back")'
 $end
 EOF
-echo "  ✓ 'journal' command in ~/.bashrc (open a new terminal, or: source ~/.bashrc)"
+echo "  ✓ 'talk-back' command in ~/.bashrc (open a new terminal, or: source ~/.bashrc)"
 
 if [ "${1:-}" = "--pull" ]; then
   echo "Downloading the voice images:"

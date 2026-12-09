@@ -1,6 +1,6 @@
 # talk-back
 
-A spoken journal in Claude Code. Type `/journal`, talk, and Claude talks
+A spoken journal in Claude Code. Type `/talk-back`, talk, and Claude talks
 back. Each session is saved as a markdown entry in `~/Journal`.
 
 - For reflection, not coding.
@@ -11,7 +11,7 @@ back. Each session is saved as a markdown entry in `~/Journal`.
 ## What a session is like
 
 ```text
-You type:   /journal
+You type:   /talk-back
 Claude:     "Evening. What's on your mind?"
 You:        "I keep putting off the decision about the move."
             (a statement: Claude keeps listening)
@@ -70,7 +70,7 @@ Update later with `claude plugin marketplace update pauldaywork`.
 mkdir -p ~/Journal && cd ~/Journal && claude
 ```
 
-Then type `/journal`.
+Then type `/talk-back`.
 
 - Start Claude in `~/Journal`, so Claude can search your earlier entries.
 - The first run installs packages, downloads two Docker images, and
@@ -82,12 +82,12 @@ Then type `/journal`.
   docker pull ghcr.io/serveurpersocom/qwentts.cpp:cuda13-2edb35f87b709a070b2d5379f77e5c52a1daa585
   ```
 
-- After that, `/journal` starts in a few seconds.
+- After that, `/talk-back` starts in a few seconds.
 
-**Optional: a `journal` command.** Add this to `~/.bashrc`:
+**Optional: a `talk-back` command.** Add this to `~/.bashrc`:
 
 ```bash
-alias journal='(cd ~/Journal && claude "/journal")'
+alias talk-back='(cd ~/Journal && claude "/talk-back")'
 ```
 
 Or run `./setup.sh` from a clone. It checks the requirements and adds the
@@ -103,10 +103,10 @@ alias. `--pull` also downloads the images.
 | Interrupt | Say "stop", or press **Stop**. |
 | Look back | Ask "what did I say about the move last month?" |
 | Finish | Say "Can we stop there?" Claude asks "Shall I save this?" Say "Yes." |
-| Finish now | Press **End & save**, or type `/journal end`. |
-| Pick the mic | `/journal mic` lists mics. `/journal mic 2` picks one. `0` = system default. |
-| Test the mic | `/journal mic test` records 4 s, plays it back, and says if it's too quiet. |
-| Pick the voice | `/journal voice` lists voices. `/journal voice sohee` picks one; the default is `ryan`. |
+| Finish now | Press **End & save**, or type `/talk-back end`. |
+| Pick the mic | `/talk-back mic` lists mics. `/talk-back mic 2` picks one. `0` = system default. |
+| Test the mic | `/talk-back mic test` records 4 s, plays it back, and says if it's too quiet. |
+| Pick the voice | `/talk-back voice` lists voices. `/talk-back voice sohee` picks one; the default is `ryan`. |
 
 **Band buttons:** click them, or press Ctrl+X, Tab to the button, then Enter.
 
@@ -157,7 +157,7 @@ flowchart LR
     Helper --> Play
 ```
 
-- **The mod** runs in Claude Code. It adds `/journal` and the band, decides
+- **The mod** runs in Claude Code. It adds `/talk-back` and the band, decides
   when to send your words to Claude, writes the entry, and blocks other
   tools.
 - **The helper** owns the mic, speakers and containers. Silero detects
@@ -174,7 +174,7 @@ flowchart LR
 
 **Voice:** Qwen3-TTS 1.7B CustomVoice through
 [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp). Pick `ryan` or
-`sohee` with `/journal voice`. Each sentence is sent with the instruction
+`sohee` with `/talk-back voice`. Each sentence is sent with the instruction
 "Speak in a warm, gentle, unhurried tone." (in `helper/config.ts`).
 
 **Containers:** the helper uses any healthy server on these ports, then a
@@ -227,15 +227,15 @@ docker run -d --name parakeet --restart unless-stopped --gpus all \
 | Problem | Fix |
 | --- | --- |
 | `⚠ The microphone stopped` | Check `pw-record` works: `pw-record --rate 16000 /tmp/t.wav`, talk, Ctrl-C, `pw-play /tmp/t.wav`. |
-| `Listening`, but nothing is heard | Wrong or muted mic. Check `/journal mic` and `/journal mic test`. |
+| `Listening`, but nothing is heard | Wrong or muted mic. Check `/talk-back mic` and `/talk-back mic test`. |
 | Bluetooth headset mic not listed | Switch it to headset mode (below). |
 | `⚠ … didn't become healthy` | Check `docker logs parakeet` or `docker logs qwen3-tts`. On the first run, the image is usually still downloading. |
 | `⚠ docker run … failed` | Usually the NVIDIA Container Toolkit is missing, or the port is in use. |
-| Parakeet out of GPU memory | Check `nvidia-smi`. Then `docker rm -f parakeet`, and the next `/journal` recreates it correctly. |
+| Parakeet out of GPU memory | Check `nvidia-smi`. Then `docker rm -f parakeet`, and the next `/talk-back` recreates it correctly. |
 | "Didn't catch that" toast | Say it again. If it keeps happening, check `docker logs parakeet`. |
 | Claude stops itself mid-reply | The mic heard "stop" from the speakers. Use headphones. |
 | Claude replies too early or late | Change the timing settings above. |
-| "Claude can only read ~/Journal" | A session is still running. Type `/journal end`. |
+| "Claude can only read ~/Journal" | A session is still running. Type `/talk-back end`. |
 
 **Bluetooth headset mode** (music mode has no mic):
 
@@ -302,7 +302,7 @@ claude plugin install talk-back@pauldaywork
 
 ```text
 .claude-plugin/    plugin and marketplace manifests
-hooks/             the mod: /journal, the band, the tool guard
+hooks/             the mod: /talk-back, the band, the tool guard
   lib/             session, reply rule, prompts, entry format, mic list
 helper/            the helper: mic, Silero, Parakeet, Qwen3-TTS, speakers
 models/            the Silero model
