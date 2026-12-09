@@ -174,31 +174,34 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
     return message
   }
   token = opened.token
-  void (async () => {
-    let rest = ''
-    try {
-      for (;;) {
-        const piece = await $.process.read({ token: opened.token })
-        if ('exit' in piece) return
-        if (!('text' in piece)) continue
-        if (piece.stream !== 'stdout') { $.ui.log(piece.text, { to: 'debug' }); continue }
-        rest += piece.text
-        const lines = rest.split('\n')
-        rest = lines.pop()!
-        for (const line of lines) {
-          const msg = parseHelperLine(line)
-          // One failed write is logged; the conversation goes on.
-          if (msg) await inOrder(() => s.onHelper(msg)).catch(err => $.ui.log(`talk-back: ${String(err)}`, { to: 'debug' }))
-        }
+  void readHelper($, s, opened.token)
+}
+
+// Feeds the helper's stdout lines to the session until the helper exits.
+async function readHelper($: EngineInterface, s: JournalSession, helper: Child): Promise<void> {
+  let rest = ''
+  try {
+    for (;;) {
+      const piece = await $.process.read({ token: helper })
+      if ('exit' in piece) return
+      if (!('text' in piece)) continue
+      if (piece.stream !== 'stdout') { $.ui.log(piece.text, { to: 'debug' }); continue }
+      rest += piece.text
+      const lines = rest.split('\n')
+      rest = lines.pop()!
+      for (const line of lines) {
+        const msg = parseHelperLine(line)
+        // One failed write is logged; the conversation goes on.
+        if (msg) await inOrder(() => s.onHelper(msg)).catch(err => $.ui.log(`talk-back: ${String(err)}`, { to: 'debug' }))
       }
-    } catch (err) {
-      $.ui.log(`talk-back: the helper stream failed: ${String(err)}`, { to: 'debug' })
-    } finally {
-      // However the stream ends, the session ends with it, so the guard lifts.
-      token = undefined
-      await inOrder(() => s.onHelperExit()).catch(() => undefined)
     }
-  })()
+  } catch (err) {
+    $.ui.log(`talk-back: the helper stream failed: ${String(err)}`, { to: 'debug' })
+  } finally {
+    // However the stream ends, the session ends with it, so the guard lifts.
+    token = undefined
+    await inOrder(() => s.onHelperExit()).catch(() => undefined)
+  }
 }
 
 async function endNow($: EngineInterface) {
