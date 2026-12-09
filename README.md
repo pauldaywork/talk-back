@@ -34,7 +34,7 @@ tags: [mood/uneasy, moving]
 # Putting off the move
 
 You keep avoiding the decision about the move. The part you dread is
-telling your mother, not the move itself.
+all the packing involved.
 
 ---
 
