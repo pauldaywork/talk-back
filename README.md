@@ -18,7 +18,7 @@ You:        "I keep putting off the decision about the move."
             (a statement: Claude keeps listening)
 You:        "What do you think is going on there?"
 Claude:     "It sounds like dread of one part of it. Which part do you avoid picturing?"
-You:        "Telling my mother, I suppose. Can we leave it there?"
+You:        "Having to pack so much stuff, I suppose. Can we leave it there?"
 Claude:     "Of course. Shall I save this?"
 You:        "Yes."
 Claude:     "Saved. Sleep well."
