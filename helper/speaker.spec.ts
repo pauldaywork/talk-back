@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { Speaker } from './speaker.ts'
 
-let spoken: string[] // sentences sent to Kokoro
+let spoken: string[] // sentences sent to the TTS
 let players: { played: string[]; isEnded: boolean; isKilled: boolean }[]
 let onFetch = (_: string) => {}
 
@@ -30,7 +30,7 @@ beforeEach(() => {
 
 afterEach(() => mock.restore())
 
-const config = { kokoroUrl: 'http://k', model: 'm', voice: 'v', speed: 1 } as never
+const config = { ttsUrl: 'http://k', model: 'm', voice: 'v', instructions: 'i' } as never
 
 test('pieces are spoken sentence by sentence, in order, into one player', async () => {
   const s = new Speaker(config)
@@ -64,7 +64,7 @@ test('a reply already said in full ends with no player', async () => {
   expect(players.length).toBe(0)
 })
 
-test('onAudio is told as each piece of audio arrives from Kokoro', async () => {
+test('onAudio is told as each piece of audio arrives from the TTS', async () => {
   let pieces = 0
   const s = new Speaker(config, () => { pieces++ })
   s.add('One. ', () => {})

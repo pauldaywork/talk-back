@@ -3,7 +3,7 @@ import { loadConfig } from './config.ts'
 import { Latency, logLatency } from './latency.ts'
 import { micFrames } from './mic.ts'
 import { LISTEN, REPLY_AFTER_SILENCE_MS, Segmenter, STOP_WATCH } from './segmenter.ts'
-import { ensureService, kokoroService, parakeetService, warmUp } from './services.ts'
+import { ensureService, parakeetService, qwenService, warmUp } from './services.ts'
 import { Silero } from './silero.ts'
 import { Speaker } from './speaker.ts'
 import { isStopCommand } from './speechText.ts'
@@ -15,7 +15,7 @@ type Mode = 'paused' | 'listening' | 'speaking'
 let mode: Mode = 'paused'
 let speaking = '' // the sentence on the speakers now, to ignore its own "stop"
 
-const config = await loadConfig()
+const config = loadConfig()
 const deps = {
   fetch,
   exec: async (argv: string[]) => {
@@ -26,7 +26,7 @@ const deps = {
   status: (text: string) => emit({ type: 'status', text }),
 }
 try {
-  await Promise.all([ensureService(kokoroService(config), deps), ensureService(parakeetService(config), deps)])
+  await Promise.all([ensureService(qwenService(config), deps), ensureService(parakeetService(config), deps)])
 } catch (error) {
   emit({ type: 'error', message: String((error as Error).message) })
   process.exit(1)

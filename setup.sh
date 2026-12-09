@@ -14,7 +14,7 @@ need() { # need <command> <what it is for>
 echo "Checking what talk-back needs:"
 need claude "Claude Code, signed in"
 need bun "runs the voice helper (https://bun.sh)"
-need docker "runs Parakeet and Kokoro"
+need docker "runs Parakeet and Qwen3-TTS"
 need pw-record "PipeWire, for the microphone"
 need pw-play "PipeWire, for the speakers"
 need pw-dump "PipeWire, for /journal mic"
@@ -39,9 +39,9 @@ echo "  ✓ 'journal' command in ~/.bashrc (open a new terminal, or: source ~/.b
 if [ "${1:-}" = "--pull" ]; then
   echo "Downloading the voice images:"
   docker pull ghcr.io/achetronic/parakeet:0.12.0-cuda
-  docker pull ghcr.io/remsky/kokoro-fastapi-gpu:latest
+  docker pull ghcr.io/serveurpersocom/qwentts.cpp:cuda13-2edb35f87b709a070b2d5379f77e5c52a1daa585
 else
-  echo "The first session downloads the voice images (~10 GB); run with --pull to do it now."
+  echo "The first session downloads the voice images and the voice model; run with --pull to do it now."
 fi
 
 echo "Done. Type: journal"

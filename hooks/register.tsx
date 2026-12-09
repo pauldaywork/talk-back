@@ -57,6 +57,21 @@ async function micEnv($: EngineInterface): Promise<Record<string, string>> {
   return {}
 }
 
+const VOICE_KEY = 'voice'
+const VOICES = ['ryan', 'sohee'] // Qwen3-TTS speakers; the helper uses ryan when none is chosen
+
+// `/journal voice` shows the voices; `/journal voice <name>` picks one.
+async function chooseVoice($: EngineInterface, pick: string): Promise<string> {
+  const chosen = ((await $.store.get(VOICE_KEY)) as string | undefined) ?? VOICES[0]
+  const name = pick.toLowerCase()
+  if (VOICES.includes(name)) {
+    await $.store.set(VOICE_KEY, name)
+    return `talk-back will speak as ${name}. It takes effect at the next /journal.`
+  }
+  const list = VOICES.map(v => `${v}${v === chosen ? ' ✓' : ''}`).join(', ')
+  return `${pick ? `There is no voice ${pick}. ` : ''}Voices: ${list}. Pick one with /journal voice <name>.`
+}
+
 // Records, plays back and reports levels from the mic a session would use.
 async function micTest($: EngineInterface) {
   const env = await micEnv($).catch(() => ({}))
@@ -106,6 +121,8 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
   try {
     await prepare($)
     const env = await micEnv($).catch(() => ({})) // a mic problem never blocks the session
+    const voice = (await $.store.get(VOICE_KEY).catch(() => undefined)) as string | undefined
+    if (voice) Object.assign(env, { TALKBACK_VOICE: voice })
     opened = await $.process.open({ argv: ['bun', `${$.plugin.root}/helper/main.ts`], cwd: $.plugin.root, env })
   } catch (err) {
     const message = `The voice helper did not start: ${String(err)}.`
@@ -158,8 +175,8 @@ export const register: Register = on => {
     cwd = e.cwd
     journalDir = `${await $.env.get('HOME')}/Journal`
     await $.command.register({
-      name: 'journal', description: 'Start a spoken journal session (/journal end saves and stops; /journal mic picks the mic; /journal mic test records and plays back)',
-      argumentHint: '[end | mic [number | test]]',
+      name: 'journal', description: 'Start a spoken journal session (/journal end saves and stops; /journal mic picks the mic; /journal mic test records and plays back; /journal voice picks the voice)',
+      argumentHint: '[end | mic [number | test] | voice [ryan | sohee]]',
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
@@ -186,6 +203,7 @@ export const register: Register = on => {
       void micTest($).catch(err => $.ui.toast(`Mic test failed: ${String(err)}`))
       return { text: 'Recording for 4 seconds — speak now…' }
     }
+    if (verb === 'voice') return { text: await chooseVoice($, pick) }
     if (verb === 'mic') {
       return { text: await chooseMic($, pick).catch(err => `Couldn't list the mics: ${String(err)}`) }
     }

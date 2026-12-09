@@ -4,17 +4,13 @@ import { OPENING_PROMPT } from '../hooks/lib/prompts.ts'
 import { JournalSession } from '../hooks/lib/session.ts'
 import { tmpdir } from 'node:os'
 import { loadConfig } from './config.ts'
+import { synthesize } from './speaker.ts'
 
 const live = process.env.TALKBACK_LIVE === '1'
 
-// Kokoro's 24 kHz PCM for a sentence, resampled to the mic's 16 kHz.
+// The TTS's 24 kHz PCM for a sentence, resampled to the mic's 16 kHz.
 async function say(text: string): Promise<Int16Array> {
-  const config = await loadConfig()
-  const r = await fetch(`${config.kokoroUrl}/audio/speech`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: config.model, voice: config.voice, input: text, response_format: 'pcm', stream: false }),
-  })
-  expect(r.ok).toBe(true)
+  const r = await synthesize(text, loadConfig(), AbortSignal.timeout(60_000))
   const pcm24 = new Int16Array(await r.arrayBuffer())
   return Int16Array.from({ length: Math.floor(pcm24.length * 2 / 3) }, (_, i) => pcm24[Math.floor(i * 1.5)])
 }

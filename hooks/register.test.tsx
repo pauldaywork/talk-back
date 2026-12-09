@@ -188,6 +188,20 @@ test('/journal mic lists the mics, and a pick is kept and used', async ($, on) =
   expect(opened.at(-1)?.env).toEqual({ TALKBACK_MIC_TARGET: 'mic.jack' })
 })
 
+test('/journal voice lists the voices, and a pick is kept and used', async ($, on) => {
+  const store = new Map<string, unknown>()
+  const opened = micHarness(on, store)
+  await $.session.start({ cwd: '/home/paul/Journal', surface: 'terminal', isInteractive: true })
+
+  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'voice' })).text).toContain('ryan ✓, sohee')
+  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'voice Sohee' })).text).toContain('speak as sohee')
+  expect(store.get('voice')).toBe('sohee')
+  expect((await $.command.run({ command: 'journal', ...TYPED, args: 'voice bella' })).text).toContain('There is no voice bella')
+
+  await $.command.run({ command: 'journal', ...TYPED, args: '' })
+  expect(opened.at(-1)?.env).toEqual({ TALKBACK_VOICE: 'sohee' })
+})
+
 test('an unplugged mic falls back to the system default, with a toast', async ($, on) => {
   const store = new Map<string, unknown>([['mic', 'usb.headset']])
   const opened = micHarness(on, store)

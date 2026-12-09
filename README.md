@@ -51,7 +51,7 @@ The entry is written as you talk, so a crash loses nothing.
 **You need:**
 
 - Linux with PipeWire (`pw-record`, `pw-play`)
-- An NVIDIA GPU with ~3.6 GB free VRAM, Docker and the NVIDIA Container Toolkit
+- An NVIDIA GPU with ~6.5 GB free VRAM, driver 600 or later, Docker and the NVIDIA Container Toolkit
 - [Bun](https://bun.sh)
 - Claude Code, signed in
 
@@ -73,13 +73,13 @@ mkdir -p ~/Journal && cd ~/Journal && claude
 Then type `/journal`.
 
 - Start Claude in `~/Journal`, so Claude can search your earlier entries.
-- The first run installs packages and downloads two Docker images (~10 GB).
-  It gives up after 5 minutes per image. On a slow connection, pull them
-  first:
+- The first run installs packages, downloads two Docker images, and
+  downloads the voice model (~2.3 GB) to `~/models/qwen3-tts`. It gives up
+  after 5 minutes per image. On a slow connection, pull them first:
 
   ```bash
   docker pull ghcr.io/achetronic/parakeet:0.12.0-cuda
-  docker pull ghcr.io/remsky/kokoro-fastapi-gpu:latest
+  docker pull ghcr.io/serveurpersocom/qwentts.cpp:cuda13-2edb35f87b709a070b2d5379f77e5c52a1daa585
   ```
 
 - After that, `/journal` starts in a few seconds.
@@ -106,6 +106,7 @@ alias. `--pull` also downloads the images.
 | Finish now | Press **End & save**, or type `/journal end`. |
 | Pick the mic | `/journal mic` lists mics. `/journal mic 2` picks one. `0` = system default. |
 | Test the mic | `/journal mic test` records 4 s, plays it back, and says if it's too quiet. |
+| Pick the voice | `/journal voice` lists voices. `/journal voice sohee` picks one; the default is `ryan`. |
 
 **Band buttons:** click them, or press Ctrl+X, Tab to the button, then Enter.
 
@@ -142,7 +143,7 @@ flowchart LR
         Mic["pw-record"]
         VAD["Silero VAD"]
         STT["Parakeet<br/>Docker :5092"]
-        TTS["Kokoro<br/>Docker :8880"]
+        TTS["Qwen3-TTS<br/>Docker :8881"]
         Play["pw-play"]
     end
 
@@ -165,33 +166,27 @@ flowchart LR
   slowed by a cold start.
 - **Replies:** a question or request phrase is sent after 2 s. Anything else
   is sent after 6 s of silence. The rule is in `hooks/lib/turnRule.ts`.
-- **Speaking:** Kokoro speaks the reply sentence by sentence as Claude
+- **Speaking:** Qwen3-TTS speaks the reply sentence by sentence as Claude
   writes it, not after the turn. While Claude talks, the helper listens for
   "stop", which also drops the rest of the reply.
 
 ## Configuration
 
-**Voice:** read from `~/.pi/speak.json` (shared with herdr-speak). Defaults:
-
-```json
-{
-  "providers": {
-    "openai-compatible": {
-      "baseUrl": "http://127.0.0.1:8880/v1",
-      "model": "kokoro",
-      "voice": "af_bella",
-      "rate": 1.0
-    }
-  }
-}
-```
+**Voice:** Qwen3-TTS 1.7B CustomVoice through
+[qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp). Pick `ryan` or
+`sohee` with `/journal voice`. Each sentence is sent with the instruction
+"Speak in a warm, gentle, unhurried tone." (in `helper/config.ts`).
 
 **Containers:** the helper uses any healthy server on these ports, then a
 container with these names, and otherwise creates one:
 
 ```bash
-docker run -d --name kokoro-tts --restart unless-stopped --gpus all \
-  -p 127.0.0.1:8880:8880 ghcr.io/remsky/kokoro-fastapi-gpu:latest
+docker run -d --name qwen3-tts --restart unless-stopped --gpus all \
+  -p 127.0.0.1:8881:8080 -v ~/models/qwen3-tts:/models:ro \
+  -e MODEL_PATH=/models/qwen-talker-1.7b-customvoice-Q8_0.gguf \
+  -e CODEC_PATH=/models/qwen-tokenizer-12hz-Q8_0.gguf \
+  -e TTS_LANG=English -e MODEL_ALIAS=qwen3-tts \
+  ghcr.io/serveurpersocom/qwentts.cpp:cuda13-2edb35f87b709a070b2d5379f77e5c52a1daa585
 
 docker run -d --name parakeet --restart unless-stopped --gpus all \
   -p 127.0.0.1:5092:5092 -e PARAKEET_WORKERS=1 \
@@ -205,8 +200,11 @@ docker run -d --name parakeet --restart unless-stopped --gpus all \
   memory.
 - The chunk settings transcribe long speech in 30 s windows. Without them
   Parakeet's VRAM grows with the longest segment it has heard (6.5 GB seen).
-- VRAM: Parakeet ~2.7 GB, up to ~3.7 GB; Kokoro ~1 GB.
-- RTX 50-series: create `kokoro-tts` with the `latest-cu128` tag.
+- VRAM: Parakeet ~2.7 GB, up to ~3.7 GB; Qwen3-TTS ~2.9 GB.
+- The `cuda13` image needs NVIDIA driver 600 or later (CUDA 13.3). On an
+  older driver, create `qwen3-tts` with the `cuda12-…` tag instead.
+- The model files come from
+  [Serveurperso/Qwen3-TTS-GGUF](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF).
 
 **Timing** (in code):
 
@@ -231,7 +229,7 @@ docker run -d --name parakeet --restart unless-stopped --gpus all \
 | `⚠ The microphone stopped` | Check `pw-record` works: `pw-record --rate 16000 /tmp/t.wav`, talk, Ctrl-C, `pw-play /tmp/t.wav`. |
 | `Listening`, but nothing is heard | Wrong or muted mic. Check `/journal mic` and `/journal mic test`. |
 | Bluetooth headset mic not listed | Switch it to headset mode (below). |
-| `⚠ … didn't become healthy` | Check `docker logs parakeet` or `docker logs kokoro-tts`. On the first run, the image is usually still downloading. |
+| `⚠ … didn't become healthy` | Check `docker logs parakeet` or `docker logs qwen3-tts`. On the first run, the image is usually still downloading. |
 | `⚠ docker run … failed` | Usually the NVIDIA Container Toolkit is missing, or the port is in use. |
 | Parakeet out of GPU memory | Check `nvidia-smi`. Then `docker rm -f parakeet`, and the next `/journal` recreates it correctly. |
 | "Didn't catch that" toast | Say it again. If it keeps happening, check `docker logs parakeet`. |
@@ -267,7 +265,7 @@ bun run test                     # unit tests and plugin tests
 TALKBACK_LIVE=1 bun test ./helper # live tests: need both containers, make sound
 ```
 
-- `helper/listen.spec.ts` tests the whole listening path with Kokoro's
+- `helper/listen.spec.ts` tests the whole listening path with Qwen3-TTS's
   voice from a file instead of a mic.
 - `TALKBACK_MIC_PCM=<file>` makes the helper use a raw 16 kHz mono 16-bit
   file as its mic.
@@ -285,7 +283,7 @@ never words:
 - The time is your last speech frame; each number is ms after it.
 - `closed`: the 2 s pause ended the stretch. `text`: Parakeet answered.
   `asked`: the turn went to Claude. `first`: Claude's first words reached
-  the helper. `tts`: the first sentence went to Kokoro. `audio`: its first
+  the helper. `tts`: the first sentence went to Qwen3-TTS. `audio`: its first
   sound came back. `done`: the reply finished (`spoke`) or was stopped
   (`interrupted`).
 - `speech` is the last stretch's length, `reply` the reply's characters.
@@ -306,7 +304,7 @@ claude plugin install talk-back@pauldaywork
 .claude-plugin/    plugin and marketplace manifests
 hooks/             the mod: /journal, the band, the tool guard
   lib/             session, reply rule, prompts, entry format, mic list
-helper/            the helper: mic, Silero, Parakeet, Kokoro, speakers
+helper/            the helper: mic, Silero, Parakeet, Qwen3-TTS, speakers
 models/            the Silero model
 types/             state types for the band
 docs/superpowers/  design spec and implementation plan

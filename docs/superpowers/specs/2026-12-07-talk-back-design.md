@@ -19,7 +19,7 @@ entry in `~/Journal`. It is for reflection only: nothing about work or code.
    statement keeps it listening, and the next words are added to the same
    turn.
 4. Claude answers as a conversation partner: opinions, ideas and advice when
-   asked, in short spoken sentences with no markdown. Kokoro speaks the
+   asked, in short spoken sentences with no markdown. Qwen3-TTS speaks the
    answer.
 5. While Claude speaks, saying "stop" (or pressing the Stop button above
    the prompt) cuts it off and it listens again.
@@ -38,7 +38,7 @@ services…`, `🎙 Listening`, `Thinking…`, `🔊 Speaking`.
 | --- | --- |
 | Speech to text | NVIDIA Parakeet TDT 0.6B v3, local, in Docker on the GPU, through the prebuilt `ghcr.io/achetronic/parakeet:0.12.0-cuda` image (OpenAI-compatible `/v1/audio/transcriptions` on port 5092, about 2.5 GB of VRAM). Whisper ruled out. |
 | End of speech | Silero VAD (official ONNX model) run with `onnxruntime-node` in the helper, on the CPU. Silence of 2 s ends a segment. |
-| Text to speech | The Kokoro-FastAPI server herdr-speak uses, `http://127.0.0.1:8880/v1`, voice and speed from `~/.pi/speak.json` (`af_bella`, 1.0). |
+| Text to speech | Qwen3-TTS 1.7B CustomVoice in the `qwen3-tts` container (qwentts.cpp), `http://127.0.0.1:8881/v1`, voice `ryan` or `sohee` from `/journal voice`, with a warm, gentle style instruction. talk-back has its own voice setting; herdr-speak keeps Kokoro. |
 | Services | Started like herdr-speak: probe `/health`, `docker start <name>`, else `docker run`, then wait until healthy. |
 | Claude's role | Two-way conversation partner. |
 | Reply style | Set in the system prompt while a session runs: short, spoken, no markdown, lists or code. |
@@ -90,7 +90,7 @@ A Bun program the mod spawns for the session's life. It owns the mic,
 the speakers and both servers. It talks to the mod in JSON lines: events on
 stdout, commands on stdin.
 
-- **Start-up:** ensures Kokoro and Parakeet are healthy (starting their
+- **Start-up:** ensures Qwen3-TTS and Parakeet are healthy (starting their
   containers if needed), emits `ready`. Meanwhile it sends each a tiny
   request (0.5 s of silence; a word, never played) so the first turn
   doesn't pay the models' cold start; a failure there is ignored.
@@ -99,7 +99,7 @@ stdout, commands on stdin.
   WAV to Parakeet and emitted as `{ type: "segment", text }`.
 - **Speaking:** `{ type: "say", text }` pieces are buffered; each finished
   sentence (outside a code block) is queued at once and streamed from
-  Kokoro as PCM into one `pw-play` per reply, in order. `{ type: "speak",
+  Qwen3-TTS as PCM into one `pw-play` per reply, in order. `{ type: "speak",
   text }` adds the rest and ends the reply. Emits `speaking` at the reply's
   first piece and `spoke` once all of it has played.
 - **Stop while speaking:** the mic stays on. Speech segments are closed after
@@ -112,7 +112,7 @@ stdout, commands on stdin.
   so Claude's voice is never transcribed as Paul's.
 - **Latency log:** for each turn Paul's words asked for, the helper times
   each stage from his last speech frame (segment closed, transcript back,
-  `pause`, first `say`, first sentence to Kokoro, its first audio, `spoke`)
+  `pause`, first `say`, first sentence to Qwen3-TTS, its first audio, `spoke`)
   and appends one line to `~/.cache/talk-back/latency.log`. Timings and
   lengths only; a failed write is dropped.
 
@@ -152,7 +152,7 @@ Two or three sentences of summary.
   and `/journal` stops without opening an entry.
 - Parakeet failing on one segment: the segment is dropped with a toast
   ("Didn't catch that"); listening continues.
-- Kokoro failing mid-answer: the answer stays on screen, a toast says so,
+- Qwen3-TTS failing mid-answer: the answer stays on screen, a toast says so,
   and listening resumes.
 - The helper exiting unexpectedly: the transcript so far is already on disk;
   the status shows the error and the session ends without a header.

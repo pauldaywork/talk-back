@@ -1,24 +1,24 @@
 import type { Config } from './config.ts'
 import { finishedSentences, splitSentences, stripMarkdown } from './speechText.ts'
 
-// Kokoro's 24 kHz PCM for one sentence, streamed as it is made.
+// Qwen3-TTS's 24 kHz PCM for one sentence, streamed as it is made.
 export async function synthesize(text: string, config: Config, signal: AbortSignal): Promise<Response> {
-  const res = await fetch(`${config.kokoroUrl}/audio/speech`, {
+  const res = await fetch(`${config.ttsUrl}/audio/speech`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: config.model, voice: config.voice, speed: config.speed,
-      input: text, response_format: 'pcm', stream: true,
+      model: config.model, voice: config.voice, instructions: config.instructions,
+      language: 'English', input: text, response_format: 'pcm', stream: true,
     }),
     signal,
   })
-  if (!res.ok || !res.body) throw new Error(`Kokoro answered ${res.status}`)
+  if (!res.ok || !res.body) throw new Error(`Qwen3-TTS answered ${res.status}`)
   return res
 }
 
 type Reply = { signal: AbortSignal; queue: Promise<void>; player?: Bun.Subprocess<'pipe', 'ignore', 'ignore'> }
 
-// Streams Kokoro's 24 kHz PCM into one pw-play per reply, a sentence at a
+// Streams the TTS's 24 kHz PCM into one pw-play per reply, a sentence at a
 // time, in order, so speech starts once the first sentence is written.
 export class Speaker {
   private abort = new AbortController()
