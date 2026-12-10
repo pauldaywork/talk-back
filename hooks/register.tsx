@@ -129,7 +129,7 @@ export const register: Register = on => {
     conversationDir = `${e.cwd}/.conversations`
     await $.command.register({
       name: 'talk-back', description: 'Start a spoken conversation (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice; /talk-back tone picks the speaking tone; /talk-back ramble on|off)',
-      argumentHint: '[end | mic [number | test] | voice [ryan | sohee] | tone [name] | ramble [on | off]]',
+      argumentHint: '[end | mic [number | test] | voice [dylan | ryan | sohee | eric] | tone [name] | ramble [on | off]]',
     })
     endTool = (await $.tool.register({
       name: END_TOOL,

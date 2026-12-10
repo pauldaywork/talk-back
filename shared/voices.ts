@@ -1,5 +1,5 @@
 // The Qwen3-TTS speakers /talk-back voice offers; the first is the default.
-export const VOICES = ['ryan', 'sohee']
+export const VOICES = ['dylan', 'ryan', 'sohee', 'eric']
 
 // TTS instructions only; Claude's words and prompts don't change. warm is the default.
 export const PERSONAL_TONES: Record<string, string> = {

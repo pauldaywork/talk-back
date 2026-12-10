@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { loadConfig } from './config.ts'
 
-test('Qwen3-TTS as ryan by default', () => {
+test('Qwen3-TTS as dylan by default', () => {
   expect(loadConfig({})).toEqual({
     ttsUrl: 'http://127.0.0.1:8881/v1', model: 'qwen3-tts', voice: 'dylan',
     instructions: 'Speak in a warm, kind, and friendly tone with very calm energy, using minimal pitch variation and a flat, even delivery.', parakeetUrl: 'http://127.0.0.1:5092',

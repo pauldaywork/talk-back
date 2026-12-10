@@ -115,7 +115,7 @@ alias. `--pull` also downloads the images.
 | Finish now | Press **End & save**, or type `/talk-back end`. |
 | Pick the mic | `/talk-back mic` lists mics. `/talk-back mic 2` picks one. `0` = system default. |
 | Test the mic | `/talk-back mic test` records 4 s, plays it back, and says if it's too quiet. |
-| Pick the voice | `/talk-back voice` lists voices. `/talk-back voice sohee` picks one; the default is `ryan`. |
+| Pick the voice | `/talk-back voice` lists voices. `/talk-back voice sohee` picks one; the default is `dylan`. |
 | Pick the tone | `/talk-back tone` lists tones. `/talk-back tone quiet` picks one; the default is `warm`. Takes effect at the next `/talk-back`. |
 
 **Band buttons:** click them, or press Ctrl+X, Tab to the button, then Enter.
@@ -185,8 +185,9 @@ flowchart LR
 ## Configuration
 
 **Voice:** Qwen3-TTS 1.7B CustomVoice through
-[qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp). Pick `ryan` or
-`sohee` with `/talk-back voice`. Each sentence is sent with the instruction of the tone picked with
+[qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp). Pick `dylan`
+(the default), `ryan`, `sohee` or `eric` with `/talk-back voice`. `ryan` is the only native English
+speaker; `dylan` and `eric` are Chinese (Beijing and Sichuan dialect). Each sentence is sent with the instruction of the tone picked with
 `/talk-back tone` (the table is in `shared/voices.ts`). The tone changes
 only how the voice sounds, not what Claude says.
 

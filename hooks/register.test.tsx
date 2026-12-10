@@ -297,7 +297,7 @@ test('/talk-back voice lists the voices, and a pick is kept and used', async ($,
   const opened = micHarness(on, store)
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
 
-  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'voice' })).text).toContain('ryan ✓, sohee')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'voice' })).text).toContain('dylan ✓, ryan, sohee, eric')
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'voice Sohee' })).text).toContain('speak as sohee')
   expect(store.get('voice')).toBe('sohee')
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'voice bella' })).text).toContain('There is no voice bella')
