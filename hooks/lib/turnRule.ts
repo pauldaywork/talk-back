@@ -25,3 +25,8 @@ export function shouldReply(heard: string, isAnsweringClaude = false): boolean {
 
 // Whether Claude's reply ends by asking something.
 export const asksQuestion = (text: string): boolean => /\?["'”’)]*\s*$/.test(text)
+
+// "I'm going to ramble for a bit…": no reply, however long the pauses, until
+// "I'm done" ends a segment; then the usual long silence sends it all.
+export const startsRamble = (text: string): boolean => /\b(i['’]?m|i am) (going to|gonna|about to) ramble\b/i.test(text)
+export const endsRamble = (text: string): boolean => /\b(i['’]?m|i am) (done|finished)( rambling)?[.!]*$/i.test(text.trim())

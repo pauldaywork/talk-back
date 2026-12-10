@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { asksQuestion, shouldReply } from './turnRule.ts'
+import { asksQuestion, endsRamble, shouldReply, startsRamble } from './turnRule.ts'
 
 test.each([
   ['What do you think?', true],
@@ -36,4 +36,24 @@ test.each([
   ['Is it? I think so.', false],
 ])('asksQuestion(%p) → %p', (text, expected) => {
   expect(asksQuestion(text)).toBe(expected)
+})
+
+test.each([
+  ["I'm going to ramble for a bit.", true],
+  ['Im gonna ramble.', true],
+  ['So I am about to ramble here', true],
+  ['I’m going to ramble.', true],
+  ['He rambles a lot.', false],
+])('startsRamble(%p) → %p', (text, expected) => {
+  expect(startsRamble(text)).toBe(expected)
+})
+
+test.each([
+  ["I'm done.", true],
+  ['Okay, I am finished rambling!', true],
+  ["Im done ", true],
+  ['I’m done.', true],
+  ["I'm done with work.", false],
+])('endsRamble(%p) → %p', (text, expected) => {
+  expect(endsRamble(text)).toBe(expected)
 })

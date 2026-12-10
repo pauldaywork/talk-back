@@ -42,6 +42,13 @@ test('the band shows a stored status', async ($, on) => {
   }
 })
 
+test('the band shows a ramble', async ($, on) => {
+  on('state.get', () => ({ value: { value: { kind: 'listening', isRambling: true }, version: 1 } }))
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Rambling/ }))?.text).toContain('say "I\'m done" for a reply')
+  await ui.unmount()
+})
+
 test("the band shows the helper's set-up progress while starting", async ($, on) => {
   on('state.get', () => ({ value: { value: { kind: 'starting', text: 'Downloading model.gguf…' }, version: 1 } }))
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -317,6 +324,51 @@ test('/talk-back tone lists the tones, and a pick is kept and used', async ($, o
   await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
   expect(opened.at(-1)?.env).toEqual({ TALKBACK_INSTRUCTIONS: 'Speak softly and slowly, in a hushed, soothing tone.' })
 })
+
+test('/talk-back ramble shows and sets ramble mode', async ($, on) => {
+  const store = new Map<string, unknown>()
+  micHarness(on, store)
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'ramble' })).text).toContain('Ramble mode is on.')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'ramble OFF' })).text).toContain('Ramble mode is off.')
+  expect(store.get('ramble')).toBe('off')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'ramble' })).text).toContain('Ramble mode is off.')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'ramble maybe' })).text).toContain('There is no ramble setting maybe')
+})
+
+for (const setting of ['on', 'off']) {
+  test(`with ramble mode ${setting}, the band ${setting === 'on' ? 'shows' : "doesn't show"} a ramble`, async ($, on) => {
+    const store = new Map<string, unknown>()
+    on('command.register', (_, e) => ({ value: { command: e.name } }))
+    on('tool.register', (_, e) => ({ value: { tool: `mcp__talk-back__${e.name}` } }))
+    on('env.get', () => ({ value: '/home/paul' }))
+    on('session.start', (_, e) => ({ cwd: e.cwd }))
+    on('store.get', (_, e) => ({ value: store.get(e.key) }))
+    on('store.set', (_, e) => { store.set(e.key, e.value); return { value: undefined } })
+    on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }))
+    on('process.open', () => ({ value: {} }))
+    on('fs.exists', () => ({ value: true }))
+    const lines = ['{"type":"ready"}', '{"type":"interrupted"}', '{"type":"segment","text":"I\'m going to ramble."}']
+    let fed = () => {}
+    const isFed = new Promise<void>(resolve => { fed = resolve })
+    on('process.read', () => lines.length
+      ? { value: { stream: 'stdout', text: `${lines.shift()}\n` } }
+      : (fed(), new Promise<never>(() => {})))
+    on('process.send', () => ({ value: undefined }))
+    on('prompt.submit', () => ({ text: '' }))
+    on('fs.stat', () => ({ deny: 'fs.stat failed: ENOENT' }))
+    on('fs.write', () => ({ value: undefined }))
+    const statuses: string[] = []
+    on('state.set', (_, e, next) => { statuses.push(JSON.stringify(e)); return next(e) })
+
+    await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+    await $.command.run({ command: 'talk-back', ...TYPED, args: `ramble ${setting}` })
+    await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
+    await isFed
+    await new Promise(r => setTimeout(r, 50)) // the last line's handling settles
+    expect(statuses.some(st => st.includes('isRambling'))).toBe(setting === 'on')
+  })
+}
 
 test('an unplugged mic falls back to the system default, with a toast', async ($, on) => {
   const store = new Map<string, unknown>([['mic', 'usb.headset']])

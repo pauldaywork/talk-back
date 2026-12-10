@@ -106,6 +106,7 @@ alias. `--pull` also downloads the images.
 | --- | --- |
 | Think aloud | Just talk. Pauses under 6 s are fine. |
 | Get a reply | Ask a question or say "what do you think", "tell me", "can you"… then pause 2 s. Or stay silent for 6 s. |
+| Ramble | Say "I'm going to ramble for a bit…". No reply, however long you pause or whatever you ask, until you end a sentence with "I'm done", then the usual 6 s of silence. The band shows **🎙 Rambling** while it is on. `/talk-back ramble off` turns this off; takes effect at the next `/talk-back`. |
 | Answer Claude | Up to three words ("Yes.") gets a reply after 2 s. Longer answers wait as usual. |
 | Interrupt | Say "stop", or press **Stop**. |
 | Look back | Ask "what did I say about the move last month?" |
@@ -125,6 +126,7 @@ alias. `--pull` also downloads the images.
 | --- | --- |
 | `Starting voice services…` | The containers are starting |
 | `Listening` | Your words are being written down |
+| `Rambling: say "I'm done" for a reply` | Ramble mode is on: no reply until you say "I'm done" |
 | `Thinking…` | Claude is replying |
 | `Speaking` | Claude is talking. Say "stop" to interrupt. |
 | `⚠ …` | The session ended on an error |

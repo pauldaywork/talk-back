@@ -155,6 +155,67 @@ test('a long silence sends what was said, even without a question', async () => 
   expect(sent).toEqual([{ type: 'pause' }])
 })
 
+test('a ramble gets no reply until "I\'m done" and the next long silence', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: "I'm going to ramble for a bit." })
+  await s.onHelper({ type: 'quiet' })
+  await s.onHelper({ type: 'segment', text: 'What do you think?' })
+  await s.onHelper({ type: 'quiet' })
+  await s.onHelper({ type: 'segment', text: "I'm done with that job anyway." }) // "done" mid-sentence: still rambling
+  await s.onHelper({ type: 'quiet' })
+  await s.onHelper({ type: 'segment', text: "Okay, I'm done." })
+  expect(submitted).toEqual([OPENING_PROMPT])
+  await s.onHelper({ type: 'quiet' })
+  expect(submitted.at(-1)).toBe("I'm going to ramble for a bit. What do you think? I'm done with that job anyway. Okay, I'm done.")
+})
+
+test('ramble mode lasts one turn: the next turn replies as usual', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: "I'm going to ramble. I'm done." }) // both in one breath
+  await s.onHelper({ type: 'quiet' })
+  expect(submitted.at(-1)).toBe("I'm going to ramble. I'm done.")
+  await s.onAnswer('Thanks for sharing.')
+  await s.onHelper({ type: 'spoke' })
+  await s.onHelper({ type: 'segment', text: 'What do you think?' })
+  expect(submitted.at(-1)).toBe('What do you think?')
+})
+
+test('the band shows a ramble while the user has the turn', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: "I'm going to ramble." })
+  expect(lastStatus).toEqual({ kind: 'listening', isRambling: true })
+  await s.onHelper({ type: 'segment', text: "I'm done." })
+  expect(lastStatus).toEqual({ kind: 'listening' })
+})
+
+test('a ramble begun while Claude thinks shows once the turn comes back', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: 'What now?' })
+  await s.onHelper({ type: 'segment', text: "I'm going to ramble." })
+  expect(lastStatus).toEqual({ kind: 'thinking' })
+  await s.onAnswer('Go on.')
+  await s.onHelper({ type: 'spoke' })
+  expect(lastStatus).toEqual({ kind: 'listening', isRambling: true })
+})
+
+test('a typed message ends a ramble', async () => {
+  await listening()
+  await s.onHelper({ type: 'segment', text: "I'm going to ramble." })
+  await s.onPrompt('Typed instead.')
+  await s.onAnswer('Okay.')
+  await s.onHelper({ type: 'spoke' })
+  await s.onHelper({ type: 'segment', text: 'What do you think?' })
+  expect(submitted.at(-1)).toEndWith('What do you think?') // spoken words still waiting go with it, as before
+})
+
+test('with ramble mode off, saying it changes nothing', async () => {
+  s = new ConversationSession(s['fx'], '/j', false)
+  s.start()
+  await listening()
+  await s.onHelper({ type: 'segment', text: "I'm going to ramble. What do you think?" })
+  expect(submitted.at(-1)).toBe("I'm going to ramble. What do you think?")
+})
+
 test('a long silence with nothing said, or while Claude replies, sends nothing', async () => {
   await listening()
   await s.onHelper({ type: 'quiet' })

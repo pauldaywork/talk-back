@@ -2,7 +2,7 @@ import type { ConversationStatus } from './status.ts'
 import type { HelperToMod, ModToHelper } from '../../shared/protocol.ts'
 import { OPENING_PROMPT } from './prompts.ts'
 import { type Header, type Turn, entryFileName, renderEntry } from './transcript.ts'
-import { asksQuestion, shouldReply } from './turnRule.ts'
+import { asksQuestion, endsRamble, shouldReply, startsRamble } from './turnRule.ts'
 
 export type Effects = {
   send(msg: ModToHelper): void
@@ -33,8 +33,9 @@ export class ConversationSession {
   private isAnsweringClaude = false // Claude's last reply ended with a question
   private hasSaid = false // this turn's text went to the helper as Claude wrote it
   private isGreeting = false // the next answer replies to OPENING_PROMPT: spoken, not saved
+  private isRambling = false // the user said they'll ramble: no reply until they say they're done
 
-  constructor(private fx: Effects, private conversationDir: string) {}
+  constructor(private fx: Effects, private conversationDir: string, private canRamble = true) {}
 
   // A session is used once: register builds a new one for each /talk-back.
   start(): void {
@@ -63,12 +64,14 @@ export class ConversationSession {
         this.heard.push(text)
         if (this.live) this.live.text += ` ${text}`
         else this.turns.push(this.live = { who: 'you', text })
-        if (!this.isReplying && shouldReply(this.heard.join(' '), this.isAnsweringClaude)) this.sendHeard()
+        if (this.canRamble && !this.isRambling && startsRamble(text)) this.setRambling(!endsRamble(text))
+        else if (this.isRambling) this.setRambling(!endsRamble(text)) // done: the next quiet sends it
+        else if (!this.isReplying && shouldReply(this.heard.join(' '), this.isAnsweringClaude)) this.sendHeard()
         return this.record()
       }
       case 'quiet':
         // A long silence: whatever was said and is still waiting gets its reply.
-        if (!this.isReplying && this.heard.length > 0) this.sendHeard()
+        if (!this.isReplying && !this.isRambling && this.heard.length > 0) this.sendHeard()
         return
       case 'speaking':
         this.fx.setStatus({ kind: 'speaking' })
@@ -94,6 +97,7 @@ export class ConversationSession {
   async onPrompt(text: string): Promise<void> {
     if (!this.isActive || text === OPENING_PROMPT) return
     if (text === this.submitted) { this.submitted = undefined; return } // recorded as heard
+    this.setRambling(false) // a typed message gets its reply: the ramble is over
     this.turns.push({ who: 'you', text })
     this.live = undefined
     await this.save()
@@ -204,7 +208,14 @@ export class ConversationSession {
   private listen(): void {
     this.isReplying = false
     this.fx.send({ type: 'listen' })
-    this.fx.setStatus({ kind: 'listening' })
+    this.fx.setStatus(this.isRambling ? { kind: 'listening', isRambling: true } : { kind: 'listening' })
+  }
+
+  // The band shows a ramble while the user has the turn; Thinking and Speaking stay as they are.
+  private setRambling(isRambling: boolean): void {
+    if (isRambling === this.isRambling) return
+    this.isRambling = isRambling
+    if (!this.isReplying) this.fx.setStatus(isRambling ? { kind: 'listening', isRambling } : { kind: 'listening' })
   }
 
   // Entries are named to the minute: never write over another one.

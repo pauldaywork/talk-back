@@ -69,6 +69,24 @@ export async function chooseTone($: EngineInterface, pick: string): Promise<stri
   return `${pick ? `There is no tone ${pick}. ` : ''}Personal: ${list(PERSONAL_TONES)}. Work: ${list(WORK_TONES)}. Pick one with /talk-back tone <name>.`
 }
 
+const RAMBLE_KEY = 'ramble' // 'off' turns ramble mode off; unset is on
+
+// `/talk-back ramble` shows whether ramble mode is on; `/talk-back ramble on|off` sets it.
+export async function chooseRamble($: EngineInterface, pick: string): Promise<string> {
+  const name = pick.toLowerCase()
+  if (name === 'on' || name === 'off') {
+    await $.store.set(RAMBLE_KEY, name)
+    return `Ramble mode is ${name}. It takes effect at the next /talk-back.`
+  }
+  const state = (await stored($, RAMBLE_KEY)) === 'off' ? 'off' : 'on'
+  return `${pick ? `There is no ramble setting ${pick}. ` : ''}Ramble mode is ${state}. Set it with /talk-back ramble on|off.`
+}
+
+// Whether "I'm going to ramble" holds replies until "I'm done". Never throws.
+export async function canRamble($: EngineInterface): Promise<boolean> {
+  return (await stored($, RAMBLE_KEY).catch(() => undefined)) !== 'off'
+}
+
 // Records, plays back and reports levels from the mic a session would use.
 export async function micTest($: EngineInterface) {
   const env = await micEnv($)

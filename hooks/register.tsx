@@ -6,7 +6,7 @@ import { END_TOOL, isAllowedTool } from './lib/conversationGuard.ts'
 import { CONVERSATION_SYSTEM_PROMPT, HEADER_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
 import { encodeLine, parseHelperLine } from '../shared/protocol.ts'
 import { ConversationSession } from './lib/session.ts'
-import { chooseMic, chooseTone, chooseVoice, helperEnv, micTest } from './settings.ts'
+import { canRamble, chooseMic, chooseRamble, chooseTone, chooseVoice, helperEnv, micTest } from './settings.ts'
 
 const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as ConversationStatus)
 
@@ -14,6 +14,8 @@ const LABEL: Record<ConversationStatus['kind'], string> = {
   idle: '', starting: 'Starting voice services…', listening: '🎙 Listening',
   thinking: 'Thinking…', speaking: '🔊 Speaking', error: '⚠',
 }
+
+const RAMBLING = "🎙 Rambling: say \"I'm done\" for a reply"
 
 let session: ConversationSession | undefined
 let token: Child | undefined // the helper, held open on both pipes
@@ -49,6 +51,7 @@ async function prepare($: EngineInterface): Promise<void> {
 
 // Answers why the helper did not start, or nothing once it runs.
 async function startSession($: EngineInterface): Promise<string | undefined> {
+  const rambles = await canRamble($)
   const s = new ConversationSession({
     send: msg => { if (token) void $.process.send({ token, text: encodeLine(msg) }) },
     // asUser: the words are the user's, not a message framed as the plugin's.
@@ -63,7 +66,7 @@ async function startSession($: EngineInterface): Promise<string | undefined> {
     notice: text => $.ui.toast(text),
     setStatus: st => { void update($, status, () => st) },
     now: () => new Date(),
-  }, conversationDir)
+  }, conversationDir, rambles)
   session = s
   s.start()
   let opened: { token: Child }
@@ -125,8 +128,8 @@ export const register: Register = on => {
     cwd = e.cwd
     conversationDir = `${e.cwd}/.conversations`
     await $.command.register({
-      name: 'talk-back', description: 'Start a spoken conversation (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice; /talk-back tone picks the speaking tone)',
-      argumentHint: '[end | mic [number | test] | voice [ryan | sohee] | tone [name]]',
+      name: 'talk-back', description: 'Start a spoken conversation (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice; /talk-back tone picks the speaking tone; /talk-back ramble on|off)',
+      argumentHint: '[end | mic [number | test] | voice [ryan | sohee] | tone [name] | ramble [on | off]]',
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
@@ -157,6 +160,7 @@ export const register: Register = on => {
     }
     if (verb === 'voice') return { text: await chooseVoice($, pick) }
     if (verb === 'tone') return { text: await chooseTone($, pick) }
+    if (verb === 'ramble') return { text: await chooseRamble($, pick) }
     if (verb === 'mic') {
       return { text: await chooseMic($, pick).catch(err => `Couldn't list the mics: ${String(err)}`) }
     }
@@ -235,7 +239,7 @@ export const register: Register = on => {
     const { Box, Button, Text } = $.ui.resolve(e)
     return (
       <Box>
-        <Text>{st.kind === 'error' ? `⚠ ${st.message}` : st.kind === 'starting' && st.text ? st.text : LABEL[st.kind]} </Text>
+        <Text>{st.kind === 'error' ? `⚠ ${st.message}` : st.kind === 'starting' && st.text ? st.text : st.kind === 'listening' && st.isRambling ? RAMBLING : LABEL[st.kind]} </Text>
         {st.kind === 'speaking' && (
           <Button key="stop" label="Stop" onPress={() => session?.stop()} />
         )}
