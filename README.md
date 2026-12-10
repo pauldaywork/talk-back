@@ -192,7 +192,7 @@ only how the voice sounds, not what Claude says.
 
 | Tone | For | Instruction |
 | --- | --- | --- |
-| `warm` (default) | Personal | Speak in a warm, gentle, unhurried tone. |
+| `warm` (default) | Personal | Speak in a warm, kind, and friendly tone with very calm energy, using minimal pitch variation and a flat, even delivery. |
 | `calm` | Settling a busy mind | Speak in a calm, relaxed, peaceful tone, slowly and evenly. |
 | `gentle` | Tender or vulnerable topics | Speak gently and kindly, with tender, patient care. |
 | `quiet` | Late-night wind-down | Speak softly and slowly, in a hushed, soothing tone. |
