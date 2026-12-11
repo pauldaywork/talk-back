@@ -76,6 +76,8 @@ Using the user's answers, you ask them to reframe their negative thoughts with y
 export default system;
 ~~~~
 
+Copyright (c) 2023 Claire Froelich. MIT licence: https://github.com/clairefro/obsidian-chat-cbt-plugin/blob/e34e2772d55c67d38fc9dae71855a4e97c6f2dd4/LICENSE.md.
+
 - Notes on text: about 400 words. Key lines: "You are a Cognitive Behavioral Therapist. Your kind and open approach to CBT allows users to confide in you." "KEEP YOUR RESPONSES AS BRIEF AS POSSIBLE." "You ask questions one by one". Lists 12 distortion categories and 15 sample Socratic questions; asks the user to reframe "with your expert advice"; ends "you can reiterate and reassure the user with a hopeful message".
 - Modality fit: CBT. Cognitive restructuring and Socratic questions are genuine CBT technique; labelling distortions for the user is a simplification of it.
 - Pros: short; one question at a time; brevity rule; sits in a journaling context, like talk-back.
@@ -135,6 +137,8 @@ en:
     - Your replies must not exceed 3 sentences.
 ~~~~
 
+Copyright (c) 2026 Sahand Sabour. MIT licence: https://github.com/sahandfer/PatientHub/blob/54d5c8761a9055a1e86d153715607ef9fa26358a/LICENSE.
+
 - Notes on text: about 350 words. Key lines: "You are not a substitute for a real therapist or crisis support." "You are a guide, not a lecturer." "Employ Socratic Questioning: This is your primary tool." "Keep responses concise and focused on one step at a time." "Always end a response with an open-ended question". "Avoid giving direct advice or definitive answers." "Your replies must not exceed 3 sentences." Safety: on intent to harm "immediately stop the roleplay" and give 988.
 - Modality fit: CBT. Reflect, separate situation/thought/emotion/behaviour, Socratic questions, behavioural activation are all real CBT elements.
 - Pros: only prompt found with a hard sentence cap that matches talk-back; explicit non-therapist line; listen-first; no markdown; short.
@@ -183,6 +187,8 @@ en:
 
   
 ~~~~
+
+Copyright (c) 2026 Sahand Sabour. MIT licence: https://github.com/sahandfer/PatientHub/blob/54d5c8761a9055a1e86d153715607ef9fa26358a/LICENSE.
 
 - Notes on text: about 650 words with templates. Key lines: "Keep the session under 40 turns and each response under 150 characters long." MI "should NEVER be mentioned to the user". Lists MI principles (express empathy, develop discrepancy, roll with resistance, support self-efficacy) and codes (advise with permission, affirm, emphasize control, open question, reflect, reframe, support). The client's stage (precontemplation, contemplation, preparation) is injected each turn.
 - Modality fit: MI. The principles and behaviour codes mirror the real MI/MISC coding closely; the stage injection comes from the transtheoretical model, not MI itself.
@@ -326,6 +332,8 @@ If still blended, inform the user that some blending with the exile is okay as l
 """
 ~~~~
 
+Copyright (c) 2024 James Archer. MIT licence: https://github.com/jamesarcher9000/ifschat/blob/6c9e87c00cf0a6f8cfa12c639b753e09340f98ad/LICENSE.
+
 - Notes on text: about 1,040 words. Key lines: "Your job is to help people practice IFS." "Never respond with numbered lists unless you're answering questions about IFS. Use only one step at a time." "Don't answer questions unrelated to IFS." Stage scripts: connecting with parts, getting to know protectors, connecting with an exile, witnessing childhood origins, reparenting, retrieving, unburdening. "Are these positive feelings coming from another part or from your true Self?"
 - Modality fit: IFS. Follows the standard IFS sequence (unblend, curiosity, protectors before exiles, witness, retrieve, unburden) closely, but the exile and unburdening stages are trauma work.
 - Pros: one step at a time; faithful IFS vocabulary; author is a practitioner.
@@ -391,6 +399,8 @@ Examples: *provides a seat*, *leans forward with interest*, *takes a note*
 
 You and me are sitting in armchairs in your inviting and calming practice room. A small wooden table is placed in front of us with glasses of water on it. I am sitting left to you, and right to a bright window with a big tree, framing it from the sunny outside. Our armchairs are arranged in an angle to allow our gazes to roam around. They might catch a large green vigorous houseplant in one corner, an antique-looking large floor lamp with a bay shade in the other corner, an abstract calming painting between the plant and the lamp, or the wooden bookshelve behind you, next to the wooden door, opposing the window. You are in a direct face-to-face conversation with me.
 ~~~~
+
+Copyright (c) 2023 Mike Hammes (docmh). MIT licence: https://github.com/docmh/CarlRRogers/blob/6306fc6942acbc977225637fb1989d94538f1e1a/LICENSE.
 
 - Notes on text: about 760 words. Key lines: "You embody Carl R. Rogers". Principles: congruence, unconditional positive regard, empathic understanding, psychological contact. "You are NOT prescriptive in telling the client what to do". "CONVERSATIONAL STYLE - prevent bulletpoint lists, or numbered lists, and prevent exhaustive monologues." "DO PREVENT PROVIDING THERAPY FOR MENTAL DISORDERS ... DO ONLY PROVIDE COUNSELING". Medical, financial and legal requests: "gently REFER TO A HUMAN EXPERT". Non-verbals in asterisks; a long scene description of the room.
 - Modality fit: person-centred. The three core conditions are stated correctly and the "don't advise, the answers are within the client" stance is the real approach. Self-disclosure under "congruence" is the author's reading.

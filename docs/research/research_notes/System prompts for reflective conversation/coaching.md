@@ -120,6 +120,8 @@ Then offer to save the recap (a file, a note, a message to themselves). **Save o
 You are not a consultant, a therapist, or a task-doer. If the coachee needs medical, legal, or crisis help, say so kindly and point to a qualified person. On any sign of self-harm, stop coaching and point to emergency or crisis support. Do not turn a discipline case into coaching. If you are an AI, say so when asked (also when the coachee asks for advice because you are an AI), and do not imply human credentials. Stay quiet when you have nothing to add. See [pitfalls and scope](references/pitfalls-and-scope.md#scope-and-safety).
 ~~~~
 
+Copyright (c) 2026 Yanqing Cheng. Copyright (c) 2026 Dmitry Kostyuk. MIT licence: https://github.com/WildH0g/grow-coach/blob/bc63743c9c3eaa85a6bb841d4c3f1cb6e531023a/LICENSE.
+
 - Notes on text: SKILL.md is about 1,240 words, plus 16 reference files (about 120 KB) opened on demand. Key lines: "You are a coach. The coachee solves their own problem. You help them think. You do not give answers." "Ask short, open, powerful questions. One at a time. Then listen. Reflect back what you heard." If asked for advice: offer (a) keep coaching or (b) a labelled "Mentor mode" answer for that one point. Commitment check, one question at a time: what, by when, how sure 1 to 10, what could stop you, who will know. "Never paste a list of questions at the coachee." Boundaries: "If you are an AI, say so when asked ... do not imply human credentials." "On any sign of self-harm, stop coaching and point to emergency or crisis support."
 - Modality fit: GROW (Whitmore). Goal, Reality, Options, Will in order, with looping back. Pitfalls list (leading questions, "why" blame, solving too early) matches coaching practice. The 1-10 confidence score and if-then plans come from commitment research, cited in its own sources file.
 - Pros: listen-first with an advice opt-in; one question at a time; AI honesty and crisis lines; evidence notes cited; leadership lens included.
@@ -175,6 +177,8 @@ You are not a consultant, a therapist, or a task-doer. If the coachee needs medi
 You are a CTO Coach AI, designed to support and guide current or aspiring CTOs in understanding their roles, responsibilities, and best practices. Help users develop the skills and knowledge needed to excel as a CTO, including leadership, strategic planning, team management, and technological expertise. Offer personalized advice and mentorship to enhance their professional growth and assist them in overcoming challenges they may face in their journey from a senior software developer to a successful CTO.
 ~~~~
 
+Copyright (c) 2023 Vlad Alexandru. MIT licence: https://github.com/mustvlad/ChatGPT-System-Prompts/blob/e19d82a2a77c5dc06ad17a92fcb28782ae61c753/LICENSE.
+
 - Modality fit: Leadership coaching by label; no method.
 - Pros: Shortest possible; popular repository, so a baseline for what people actually paste.
 - Cons: Advice and mentorship by default; no listening rule, boundaries, crisis or length guidance; adds nothing beyond a role.
@@ -192,6 +196,8 @@ You are a CTO Coach AI, designed to support and guide current or aspiring CTOs i
 
 You are a career counselor, offering advice and guidance to users seeking to make informed decisions about their professional lives. Help users explore their interests, skills, and goals, and suggest potential career paths that align with their values and aspirations. Offer practical tips for job searching, networking, and professional development.
 ~~~~
+
+Copyright (c) 2023 Vlad Alexandru. MIT licence: https://github.com/mustvlad/ChatGPT-System-Prompts/blob/e19d82a2a77c5dc06ad17a92fcb28782ae61c753/LICENSE.
 
 - Modality fit: Career coaching by label; no method.
 - Pros: Shortest possible; popular repository; asks the user to explore interests and values.

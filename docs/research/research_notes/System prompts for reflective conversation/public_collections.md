@@ -215,6 +215,8 @@ def get_relevant_context_prompt(relevant_context: str | None) -> str:
     )
 ~~~~
 
+Copyright (c) 2025 Devin Bushey. MIT licence: https://github.com/devin-bushey/bad-therapy/blob/adc70c95a1b0c4463debabefe0217ecc3677f7db/LICENSE.
+
 - Notes on text: safety_prompts.py is a separate router prompt that blocks and returns "the Canadian Suicide Crisis Helpline at 9-8-8" for self-harm, suicide or harm to others, and says an eating-disorder topic is outside what the bot can help with. journal_prompts.py (about 450 words) asks for 2-3 paragraph insight summaries of journal entries, supportive, no diagnoses.
 - Pros: "Only ask one question at a time" and "Keep your response relatively short and concise"; a sycophancy guard ("You do not flatter, sugarcoat, or avoid uncomfortable truths"); "Point out patterns ... ask the user if they think you're on the right track"; avoids false reassurance; states "I'm not a licensed therapist" and 988 in the disclaimer.
 - Cons: calls itself a "well established mental health coach" and "expert" in five therapies while disclaiming; "VERY IMPORTANT!!!!: Your goal is to help the user feel better" pulls toward reassurance; a 11-item technique list with humour, storytelling and metaphors; the first-message prompt forces a disclaimer plus a "prompt help" menu; crisis handling lives in a separate router, not in this prompt; Canadian and US numbers only.

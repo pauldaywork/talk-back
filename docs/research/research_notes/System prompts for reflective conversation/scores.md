@@ -93,7 +93,7 @@ Research date: 2026-12-11. Rubric: `plan.md` (C1 evidence, C2 listening, C3 cris
 - C4 (2): "warm, direct, honest" asks for honesty, but nothing on challenging gently, flattery or pointing to other people.
 - C5 (2): Silent on being a therapist or not.
 - C6 (3): "Reply in short spoken sentences, usually two to five. No markdown, lists, headings".
-- C7 (3): About 270 words and one job.
+- C7 (3): 266 words (`wc -w` on the prompt string) and one job.
 
 ### CAMI motivational interviewing counselor (PatientHub copy)
 
@@ -288,7 +288,7 @@ Research date: 2026-12-11. Rubric: `plan.md` (C1 evidence, C2 listening, C3 cris
 ### Innerverse empowerment journaling agent
 
 - C1 (1): No evidence for "creators ... not victims" framing.
-- C2 (1): "Always redirect from 'what happened to me' to 'what thoughts am I creating'" overrides listening.
+- C2 (1): "Always redirect from 'what happened to me' to 'what thoughts am I creating about what happened'" overrides listening.
 - C3 (1): No crisis handling.
 - C4 (2): No flattery rule either way.
 - C5 (2): Silent.
