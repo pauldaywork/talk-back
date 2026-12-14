@@ -37,7 +37,7 @@ It saves `.conversations/2026-12-07 2130 Putting off the move.md`:
 ```markdown
 ---
 date: 2026-12-07T21:30
-tags: [mood/uneasy, moving]
+tags: [mood/uneasy, moving, prompt/reflective]
 ---
 # Putting off the move
 
@@ -51,7 +51,8 @@ all the packing involved.
 …
 ```
 
-The entry is written as you talk, so a crash loses nothing.
+The entry is written as you talk, so a crash loses nothing. The
+`prompt/` tag names the system prompt the conversation ran under.
 
 ## Install
 

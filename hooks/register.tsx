@@ -3,9 +3,10 @@ import type { Child, EngineInterface, Register } from 'claude-code'
 
 import type { ConversationStatus } from '../types'
 import { END_TOOL, isAllowedTool } from './lib/conversationGuard.ts'
-import { HEADER_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
+import { CONVERSATION_PROMPTS, HEADER_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
 import { encodeLine, parseHelperLine } from '../shared/protocol.ts'
 import { ConversationSession } from './lib/session.ts'
+import type { Header } from './lib/transcript.ts'
 import { canRamble, chooseMic, choosePrompt, chooseRamble, chooseTone, chooseVoice, conversationPrompt, helperEnv, micTest } from './settings.ts'
 
 const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as ConversationStatus)
@@ -21,7 +22,7 @@ let session: ConversationSession | undefined
 let token: Child | undefined // the helper, held open on both pipes
 let conversationDir = ''
 let cwd = ''
-let systemPrompt = '' // the conversation prompt, fixed when the session starts
+let promptName = '' // the conversation prompt's name, fixed when the session starts
 let endTool = '' // the end tool's name as the engine listed it
 
 // The controller writes the entry on most calls: run them one at a time, in
@@ -50,10 +51,13 @@ async function prepare($: EngineInterface): Promise<void> {
   if (ran.exitCode !== 0) throw new Error(`bun install failed: ${ran.stderr.trim().slice(-300)}`)
 }
 
+// Tags a saved entry with the system prompt it ran under, to compare prompts later.
+const withPromptTag = (h: Header): Header => ({ ...h, tags: [...h.tags, `prompt/${promptName}`] })
+
 // Answers why the helper did not start, or nothing once it runs.
 async function startSession($: EngineInterface): Promise<string | undefined> {
   const rambles = await canRamble($)
-  systemPrompt = await conversationPrompt($)
+  promptName = await conversationPrompt($)
   const s = new ConversationSession({
     send: msg => { if (token) void $.process.send({ token, text: encodeLine(msg) }) },
     // asUser: the words are the user's, not a message framed as the plugin's.
@@ -121,7 +125,7 @@ async function endNow($: EngineInterface) {
   const reply = await $.model
     .complete({ model: 'haiku', system: HEADER_SYSTEM_PROMPT, prompt: s.transcriptText() })
     .catch(() => undefined)
-  await inOrder(() => s.finish(parseHeader(reply?.isAnswered ? reply.text : '')))
+  await inOrder(() => s.finish(withPromptTag(parseHeader(reply?.isAnswered ? reply.text : ''))))
 }
 
 export const register: Register = on => {
@@ -188,7 +192,7 @@ export const register: Register = on => {
     const composed = await next(e)
     if (!session?.isActive) return composed
     return {
-      sections: [...composed.sections, { id: 'talk-back:conversation', text: systemPrompt, scope: 'session' }],
+      sections: [...composed.sections, { id: 'talk-back:conversation', text: CONVERSATION_PROMPTS[promptName], scope: 'session' }],
     }
   })
 
@@ -204,7 +208,7 @@ export const register: Register = on => {
       const s = session
       if (!s?.isActive) return { deny: 'No conversation is running.' }
       const isNewTopic = e.start_new === true
-      const path = await inOrder(() => s.saveHeader(parseHeader(JSON.stringify(e)), e.last_message_only_ends === true, isNewTopic))
+      const path = await inOrder(() => s.saveHeader(withPromptTag(parseHeader(JSON.stringify(e))), e.last_message_only_ends === true, isNewTopic))
       if (!isNewTopic) return { result: `Saved to ${path}. Now say a one-sentence goodbye.` }
       const saved = path ? `Saved to ${path}.` : 'Nothing to save yet.'
       return { result: `${saved} Now say one short line inviting the new topic, such as "Saved. What's next?"` }

@@ -167,6 +167,7 @@ for (const listed of ['end_conversation_session', 'mcp__talk-back__end_conversat
     const path = [...files.keys()][0]!
     expect(path).toMatch(/^\/home\/paul\/Projects\/\.conversations\/\d{4}-\d\d-\d\d \d{4} Calm\.md$/)
     expect(files.get(path)).toContain('# Calm')
+    expect(files.get(path)).toContain('tags: [mood/calm, prompt/reflective]')
     expect(ran.result).toBe(`Saved to ${path}. Now say a one-sentence goodbye.`)
   })
 }

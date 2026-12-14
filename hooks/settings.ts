@@ -84,10 +84,10 @@ export async function choosePrompt($: EngineInterface, pick: string): Promise<st
   return `${pick ? `There is no prompt ${pick}. ` : ''}Prompts: ${ticked(PROMPT_NAMES, chosen)}. Pick one with /talk-back prompt <name>.`
 }
 
-// The chosen system prompt's text, the default if none or a removed one was picked. Never throws.
+// The chosen system prompt's name, the default if none or a removed one was picked. Never throws.
 export async function conversationPrompt($: EngineInterface): Promise<string> {
   const name = await stored($, PROMPT_KEY).catch(() => undefined)
-  return name && Object.hasOwn(CONVERSATION_PROMPTS, name) ? CONVERSATION_PROMPTS[name] : CONVERSATION_PROMPTS[PROMPT_NAMES[0]]
+  return name && Object.hasOwn(CONVERSATION_PROMPTS, name) ? name : PROMPT_NAMES[0]
 }
 
 const RAMBLE_KEY = 'ramble' // 'off' turns ramble mode off; unset is on
