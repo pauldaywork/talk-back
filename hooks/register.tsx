@@ -3,10 +3,10 @@ import type { Child, EngineInterface, Register } from 'claude-code'
 
 import type { ConversationStatus } from '../types'
 import { END_TOOL, isAllowedTool } from './lib/conversationGuard.ts'
-import { CONVERSATION_SYSTEM_PROMPT, HEADER_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
+import { HEADER_SYSTEM_PROMPT, parseHeader } from './lib/prompts.ts'
 import { encodeLine, parseHelperLine } from '../shared/protocol.ts'
 import { ConversationSession } from './lib/session.ts'
-import { canRamble, chooseMic, chooseRamble, chooseTone, chooseVoice, helperEnv, micTest } from './settings.ts'
+import { canRamble, chooseMic, choosePrompt, chooseRamble, chooseTone, chooseVoice, conversationPrompt, helperEnv, micTest } from './settings.ts'
 
 const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as ConversationStatus)
 
@@ -21,6 +21,7 @@ let session: ConversationSession | undefined
 let token: Child | undefined // the helper, held open on both pipes
 let conversationDir = ''
 let cwd = ''
+let systemPrompt = '' // the conversation prompt, fixed when the session starts
 let endTool = '' // the end tool's name as the engine listed it
 
 // The controller writes the entry on most calls: run them one at a time, in
@@ -52,6 +53,7 @@ async function prepare($: EngineInterface): Promise<void> {
 // Answers why the helper did not start, or nothing once it runs.
 async function startSession($: EngineInterface): Promise<string | undefined> {
   const rambles = await canRamble($)
+  systemPrompt = await conversationPrompt($)
   const s = new ConversationSession({
     send: msg => { if (token) void $.process.send({ token, text: encodeLine(msg) }) },
     // asUser: the words are the user's, not a message framed as the plugin's.
@@ -128,8 +130,8 @@ export const register: Register = on => {
     cwd = e.cwd
     conversationDir = `${e.cwd}/.conversations`
     await $.command.register({
-      name: 'talk-back', description: 'Start a spoken conversation (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice; /talk-back tone picks the speaking tone; /talk-back ramble on|off)',
-      argumentHint: '[end | mic [number | test] | voice [dylan | ryan | sohee | eric] | tone [name] | ramble [on | off]]',
+      name: 'talk-back', description: 'Start a spoken conversation (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice; /talk-back tone picks the speaking tone; /talk-back prompt picks the system prompt; /talk-back ramble on|off)',
+      argumentHint: '[end | mic [number | test] | voice [dylan | ryan | sohee | eric] | tone [name] | prompt [name] | ramble [on | off]]',
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
@@ -160,6 +162,7 @@ export const register: Register = on => {
     }
     if (verb === 'voice') return { text: await chooseVoice($, pick) }
     if (verb === 'tone') return { text: await chooseTone($, pick) }
+    if (verb === 'prompt') return { text: await choosePrompt($, pick) }
     if (verb === 'ramble') return { text: await chooseRamble($, pick) }
     if (verb === 'mic') {
       return { text: await chooseMic($, pick).catch(err => `Couldn't list the mics: ${String(err)}`) }
@@ -185,7 +188,7 @@ export const register: Register = on => {
     const composed = await next(e)
     if (!session?.isActive) return composed
     return {
-      sections: [...composed.sections, { id: 'talk-back:conversation', text: CONVERSATION_SYSTEM_PROMPT, scope: 'session' }],
+      sections: [...composed.sections, { id: 'talk-back:conversation', text: systemPrompt, scope: 'session' }],
     }
   })
 

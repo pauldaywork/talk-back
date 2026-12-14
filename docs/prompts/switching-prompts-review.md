@@ -1,5 +1,9 @@
 # Review: a `/talk-back prompt` command to switch system prompts
 
+> Built on 2026-12-14 with the "next conversation only" choice: the prompt
+> is fixed when `/talk-back` starts. The prompts are `reflective` (the
+> default) and `original`, in `CONVERSATION_PROMPTS`.
+
 **Verdict: easy.** About 20 lines of code plus one test. The command
 can copy the pattern `/talk-back tone` already uses.
 
@@ -13,7 +17,6 @@ can copy the pattern `/talk-back tone` already uses.
   `chooseTone` and `chooseRamble` in `hooks/settings.ts`. Each one lists
   the choices with a ✓ on the current one, or saves the pick with
   `$.store.set`, which keeps it across sessions.
-- The previous prompt is kept as text in `docs/prompts/conversation-v1.md`.
 
 ## Recommended design: named prompts in code
 

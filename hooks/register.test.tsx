@@ -325,6 +325,24 @@ test('/talk-back tone lists the tones, and a pick is kept and used', async ($, o
   expect(opened.at(-1)?.env).toEqual({ TALKBACK_INSTRUCTIONS: 'Speak softly and slowly, in a hushed, soothing tone.' })
 })
 
+test('/talk-back prompt lists the prompts, and a pick holds for the whole session', async ($, on) => {
+  const store = new Map<string, unknown>()
+  micHarness(on, store)
+  on('prompt.compose', (_, e) => ({ sections: e.sections }))
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'prompt' })).text).toContain('Prompts: reflective ✓, original')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'prompt Original' })).text).toContain('use the original prompt')
+  expect(store.get('prompt')).toBe('original')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'prompt loud' })).text).toContain('There is no prompt loud')
+
+  const composed = async () => (await $.prompt.compose({ sections: [], promptModel: 'claude-opus-5-5', outputStyle: null, tools: [], traits: [], surfaces: [] })).sections.map(s => s.text).join()
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
+  expect(await composed()).toContain('keep the\n  conversation going')
+  await $.command.run({ command: 'talk-back', ...TYPED, args: 'prompt reflective' })
+  expect(await composed()).toContain('keep the\n  conversation going') // a switch waits for the next session
+})
+
 test('/talk-back ramble shows and sets ramble mode', async ($, on) => {
   const store = new Map<string, unknown>()
   micHarness(on, store)

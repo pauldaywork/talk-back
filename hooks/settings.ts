@@ -1,8 +1,9 @@
-// The /talk-back settings, kept across sessions: the mic, the voice and the tone.
+// The /talk-back settings, kept across sessions: the mic, the voice, the tone and the prompt.
 import type { EngineInterface } from 'claude-code'
 
 import { PERSONAL_TONES, TONES, VOICES, WORK_TONES } from '../shared/voices.ts'
 import { micList, parseMics } from './lib/mics.ts'
+import { CONVERSATION_PROMPTS } from './lib/prompts.ts'
 
 // A /talk-back pick, kept across sessions; unset when none was made.
 async function stored($: EngineInterface, key: string): Promise<string | undefined> {
@@ -67,6 +68,26 @@ export async function chooseTone($: EngineInterface, pick: string): Promise<stri
   }
   const list = (tones: Record<string, string>) => ticked(Object.keys(tones), chosen)
   return `${pick ? `There is no tone ${pick}. ` : ''}Personal: ${list(PERSONAL_TONES)}. Work: ${list(WORK_TONES)}. Pick one with /talk-back tone <name>.`
+}
+
+const PROMPT_KEY = 'prompt'
+const PROMPT_NAMES = Object.keys(CONVERSATION_PROMPTS)
+
+// `/talk-back prompt` shows the system prompts; `/talk-back prompt <name>` picks one.
+export async function choosePrompt($: EngineInterface, pick: string): Promise<string> {
+  const chosen = (await stored($, PROMPT_KEY)) ?? PROMPT_NAMES[0]
+  const name = pick.toLowerCase()
+  if (Object.hasOwn(CONVERSATION_PROMPTS, name)) {
+    await $.store.set(PROMPT_KEY, name)
+    return `talk-back will use the ${name} prompt. It takes effect at the next /talk-back.`
+  }
+  return `${pick ? `There is no prompt ${pick}. ` : ''}Prompts: ${ticked(PROMPT_NAMES, chosen)}. Pick one with /talk-back prompt <name>.`
+}
+
+// The chosen system prompt's text, the default if none or a removed one was picked. Never throws.
+export async function conversationPrompt($: EngineInterface): Promise<string> {
+  const name = await stored($, PROMPT_KEY).catch(() => undefined)
+  return name && Object.hasOwn(CONVERSATION_PROMPTS, name) ? CONVERSATION_PROMPTS[name] : CONVERSATION_PROMPTS[PROMPT_NAMES[0]]
 }
 
 const RAMBLE_KEY = 'ramble' // 'off' turns ramble mode off; unset is on
