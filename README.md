@@ -118,7 +118,7 @@ alias. `--pull` also downloads the images.
 | Test the mic | `/talk-back mic test` records 4 s, plays it back, and says if it's too quiet. |
 | Pick the voice | `/talk-back voice` lists voices. `/talk-back voice sohee` picks one; the default is `dylan`. |
 | Pick the tone | `/talk-back tone` lists tones. `/talk-back tone quiet` picks one; the default is `warm`. Takes effect at the next `/talk-back`. |
-| Pick the system prompt | `/talk-back prompt` lists the prompts in `hooks/lib/prompts.ts`. `/talk-back prompt original` picks one; the default is `reflective`. Takes effect at the next `/talk-back` and holds for the whole conversation. |
+| Pick the system prompt | `/talk-back prompt` lists the prompts in `hooks/lib/prompts.ts`. `/talk-back prompt original` picks one; the default is `reflective`. Takes effect at the next `/talk-back` and holds for the whole conversation. `reflective` reflects back what it heard, asks at most one question and doesn't flatter you; `original` is the earlier prompt, which just keeps the conversation going. |
 
 **Band buttons:** click them, or press Ctrl+X, Tab to the button, then Enter.
 
