@@ -8,7 +8,7 @@ export async function synthesize(text: string, config: Config, signal: AbortSign
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: config.model, voice: config.voice, instructions: config.instructions,
-      language: 'English', input: text, response_format: 'pcm', stream: true,
+      language: 'English', input: text, response_format: 'pcm', stream: true, subtalker_top_k: config.subtalkerTopK,
     }),
     signal,
   })

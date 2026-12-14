@@ -66,7 +66,7 @@ test('it gives up after the timeout', async () => {
 
 afterEach(() => mock.restore())
 
-const config = { ttsUrl: 'http://k/v1', model: 'm', voice: 'v', instructions: 'i', parakeetUrl: 'http://p' }
+const config = { ttsUrl: 'http://k/v1', model: 'm', voice: 'v', instructions: 'i', subtalkerTopK: 20, parakeetUrl: 'http://p' }
 
 test('warming up sends one tiny transcription and one tiny speech request', async () => {
   const urls: string[] = []
