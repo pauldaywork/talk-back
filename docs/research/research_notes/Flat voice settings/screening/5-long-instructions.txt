@@ -1,0 +1,13 @@
+sohee   detailed warm (50w)          sd 2.09 st  (max 2.84)
+sohee   detailed plain (46w)         sd 2.48 st  (max 3.44)
+sohee   detailed warm, Chinese       sd 2.64 st  (max 4.04)
+  sohee long warm (98w): sentence 1 seed 23: no voice (8.2s, 0 voiced frames)
+sohee   long warm (98w)              sd 2.39 st  (max 2.92)  1 failed
+sohee   long with negatives (126w)   sd 2.96 st  (max 4.20)
+dylan   detailed warm (50w)          sd 3.54 st  (max 4.55)
+dylan   detailed plain (46w)         sd 3.85 st  (max 5.36)
+dylan   detailed warm, Chinese       sd 3.38 st  (max 4.50)
+dylan   long warm (98w)              sd 3.67 st  (max 5.15)
+dylan   long with negatives (126w)   sd 4.23 st  (max 5.84)
+
+[exited with code 0]

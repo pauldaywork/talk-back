@@ -1,0 +1,24 @@
+sohee   level (baseline)       sd 2.50 st  (max 3.72)
+sohee   level + temp 0.7       sd 2.65 st  (max 3.75)
+sohee   level + temp 0.5       sd 2.61 st  (max 3.48)
+sohee   level + temp 0.3       sd 2.62 st  (max 3.68)
+sohee   level + temp 0         sd 2.04 st  (max 2.40)  6 ran on
+sohee   level + top_p 0.8      sd 2.31 st  (max 4.08)
+sohee   level + rep_pen 1.0    sd 2.60 st  (max 3.64)
+sohee   level + rep_pen 1.15   sd 2.77 st  (max 4.58)
+sohee   level + sub_temp 0.7   sd 1.89 st  (max 3.18)
+sohee   level + sub_temp 0.5   sd 2.30 st  (max 4.53)
+sohee   level + sub_top_k 20   sd 2.51 st  (max 3.61)
+dylan   level (baseline)       sd 3.38 st  (max 4.86)
+dylan   level + temp 0.7       sd 3.84 st  (max 5.43)
+dylan   level + temp 0.5       sd 3.30 st  (max 3.84)
+dylan   level + temp 0.3       sd 3.67 st  (max 5.29)
+dylan   level + temp 0         sd 3.72 st  (max 5.73)  2 ran on
+dylan   level + top_p 0.8      sd 3.83 st  (max 5.80)
+dylan   level + rep_pen 1.0    sd 3.47 st  (max 4.53)
+dylan   level + rep_pen 1.15   sd 3.57 st  (max 5.22)
+dylan   level + sub_temp 0.7   sd 3.63 st  (max 5.08)
+dylan   level + sub_temp 0.5   sd 3.78 st  (max 5.30)
+dylan   level + sub_top_k 20   sd 3.23 st  (max 5.32)
+
+[exited with code 0]

@@ -1,0 +1,52 @@
+{
+  "sohee | current": {
+    "voice": "sohee",
+    "instructions": "Speak in a warm, kind, and friendly tone with very calm energy, using minimal pitch variation and a flat, even delivery."
+  },
+  "sohee | no instruction": {
+    "voice": "sohee"
+  },
+  "sohee | level": {
+    "voice": "sohee",
+    "instructions": "Very calm, soft and low-pitched. Keep the pitch level throughout, and do not rise at the end of questions."
+  },
+  "sohee | detailed warm": {
+    "voice": "sohee",
+    "instructions": "A calm, warm and kind voice, like a friend listening late at night. The pitch stays low and level from start to end of every sentence, with almost no rise or fall. Questions end on the same low pitch as statements. Even, unhurried pace, soft volume, gentle but not emotional."
+  },
+  "sohee | level + subtalker_temperature 0.7": {
+    "voice": "sohee",
+    "instructions": "Very calm, soft and low-pitched. Keep the pitch level throughout, and do not rise at the end of questions.",
+    "subtalker_temperature": 0.7
+  },
+  "sohee | detailed warm + subtalker_temperature 0.7": {
+    "voice": "sohee",
+    "instructions": "A calm, warm and kind voice, like a friend listening late at night. The pitch stays low and level from start to end of every sentence, with almost no rise or fall. Questions end on the same low pitch as statements. Even, unhurried pace, soft volume, gentle but not emotional.",
+    "subtalker_temperature": 0.7
+  },
+  "dylan | current": {
+    "voice": "dylan",
+    "instructions": "Speak in a warm, kind, and friendly tone with very calm energy, using minimal pitch variation and a flat, even delivery."
+  },
+  "dylan | no instruction": {
+    "voice": "dylan"
+  },
+  "dylan | level": {
+    "voice": "dylan",
+    "instructions": "Very calm, soft and low-pitched. Keep the pitch level throughout, and do not rise at the end of questions."
+  },
+  "dylan | detailed warm": {
+    "voice": "dylan",
+    "instructions": "A calm, warm and kind voice, like a friend listening late at night. The pitch stays low and level from start to end of every sentence, with almost no rise or fall. Questions end on the same low pitch as statements. Even, unhurried pace, soft volume, gentle but not emotional."
+  },
+  "dylan | level + subtalker_temperature 0.7": {
+    "voice": "dylan",
+    "instructions": "Very calm, soft and low-pitched. Keep the pitch level throughout, and do not rise at the end of questions.",
+    "subtalker_temperature": 0.7
+  },
+  "dylan | detailed warm + subtalker_temperature 0.7": {
+    "voice": "dylan",
+    "instructions": "A calm, warm and kind voice, like a friend listening late at night. The pitch stays low and level from start to end of every sentence, with almost no rise or fall. Questions end on the same low pitch as statements. Even, unhurried pace, soft volume, gentle but not emotional.",
+    "subtalker_temperature": 0.7
+  }
+}

@@ -1,0 +1,9 @@
+current                      sd 3.22 st  5-95% range 10.58 st  (8.9s)
+  monotone short: seed 2 ran on (66s)
+monotone short               sd 3.29 st  5-95% range 10.16 st  (9.3s)
+flat no intonation           sd 3.45 st  5-95% range 11.53 st  (9.0s)
+level at questions           sd 3.26 st  5-95% range 10.06 st  (9.0s)
+sleepy                       sd 3.75 st  5-95% range 12.20 st  (18.1s)
+chinese                      sd 3.67 st  5-95% range 11.87 st  (8.7s)
+
+[exited with code 0]

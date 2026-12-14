@@ -1,0 +1,8 @@
+dylan     sd 4.41 st  (min 3.51, max 5.27, n 8)
+uncle_fu  sd 3.98 st  (min 2.36, max 5.19, n 8)
+aiden     sd 4.09 st  (min 3.10, max 4.83, n 8)
+serena    sd 2.99 st  (min 2.53, max 3.88, n 8)
+vivian    sd 3.44 st  (min 2.11, max 4.67, n 8)
+ono_anna  sd 3.67 st  (min 2.59, max 4.88, n 8)
+
+[exited with code 0]

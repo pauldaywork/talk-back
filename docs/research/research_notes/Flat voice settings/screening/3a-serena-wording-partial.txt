@@ -1,0 +1,8 @@
+serena  current              sd 2.99 st  (max 3.88)
+serena  no instruction       sd 2.89 st  (max 3.62)
+serena  temp 0.6             sd 3.04 st  (max 3.35)
+serena  temp 0.3             sd 3.16 st  (max 3.95)
+serena  level at questions   sd 2.60 st  (max 3.23)
+serena  monotone short       sd 2.88 st  (max 3.34)
+
+[killed]

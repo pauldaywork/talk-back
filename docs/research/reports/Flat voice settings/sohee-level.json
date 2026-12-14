@@ -1,0 +1,46 @@
+{
+  "requests": [
+    {
+      "model": "qwen3-tts",
+      "language": "English",
+      "response_format": "pcm",
+      "input": "That sounds like a really long day.",
+      "seed": 7,
+      "voice": "sohee",
+      "instructions": "Very calm, soft and low-pitched. Keep the pitch level throughout, and do not rise at the end of questions."
+    },
+    {
+      "model": "qwen3-tts",
+      "language": "English",
+      "response_format": "pcm",
+      "input": "What part of it is still on your mind?",
+      "seed": 8,
+      "voice": "sohee",
+      "instructions": "Very calm, soft and low-pitched. Keep the pitch level throughout, and do not rise at the end of questions."
+    },
+    {
+      "model": "qwen3-tts",
+      "language": "English",
+      "response_format": "pcm",
+      "input": "Take your time, there's no rush.",
+      "seed": 9,
+      "voice": "sohee",
+      "instructions": "Very calm, soft and low-pitched. Keep the pitch level throughout, and do not rise at the end of questions."
+    }
+  ],
+  "server_defaults_for_unset_fields": {
+    "temperature": 0.9,
+    "top_k": 50,
+    "top_p": 1.0,
+    "repetition_penalty": 1.05,
+    "subtalker_temperature": 0.9,
+    "subtalker_top_k": 50,
+    "subtalker_top_p": 1.0
+  },
+  "model": "qwen-talker-1.7b-customvoice-Q8_0.gguf via qwentts.cpp @ 2edb35f",
+  "pitch_spread_per_sentence_st": [
+    1.14,
+    2.41,
+    1.26
+  ]
+}

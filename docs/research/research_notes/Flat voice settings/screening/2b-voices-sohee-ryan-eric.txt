@@ -1,0 +1,6 @@
+sohee     sd 3.19 st  (min 1.74, max 4.95, n 8)
+ryan      sd 4.00 st  (min 2.52, max 6.26, n 8)
+eric      sd 3.58 st  (min 2.47, max 5.22, n 8)
+serena    sd 2.99 st  (min 2.53, max 3.88, n 8)
+
+[exited with code 0]
