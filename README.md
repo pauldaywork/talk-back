@@ -117,7 +117,7 @@ alias. `--pull` also downloads the images.
 | Pick the mic | `/talk-back mic` lists mics. `/talk-back mic 2` picks one. `0` = system default. |
 | Test the mic | `/talk-back mic test` records 4 s, plays it back, and says if it's too quiet. |
 | Pick the voice | `/talk-back voice` lists voices. `/talk-back voice sohee` picks one; the default is `dylan`. |
-| Test the voice | `/talk-back test` speaks a sample reply of seven sentences with the current voice and tone, the way a reply is spoken. |
+| Test the voice | `/talk-back test` speaks a sample reply of seven sentences with the current voice and tone, in blocks, the way a reply is spoken. |
 | Pick the tone | `/talk-back tone` lists tones. `/talk-back tone quiet` picks one; the default is `warm`. Takes effect at the next `/talk-back`. |
 | Pick the system prompt | `/talk-back prompt` lists the prompts in `hooks/lib/prompts.ts`. `/talk-back prompt original` picks one; the default is `reflective`. Takes effect at the next `/talk-back` and holds for the whole conversation. `reflective` reflects back what it heard, asks at most one question and doesn't flatter you; `original` is the earlier prompt, which just keeps the conversation going. |
 
@@ -182,9 +182,9 @@ flowchart LR
 - **Replies:** a question or request phrase is sent after 2 s. Anything else
   is sent after 6 s of silence. The rule is in `hooks/lib/turnRule.ts`.
 - **Speaking:** Qwen3-TTS speaks the reply as Claude writes it, not after
-  the turn. The first sentence goes alone so speech starts quickly; what
-  Claude writes while it plays goes in one block of up to 500 characters,
-  which keeps the voice steadier than sentences sent one by one. While Claude talks, the helper listens for
+  the turn, in blocks: two sentences first so speech starts quickly, then up
+  to four at a time. Blocks keep the voice steadier than sentences sent one
+  by one. The constants are in `helper/speaker.ts`. While Claude talks, the helper listens for
   "stop", which also drops the rest of the reply.
 
 ## Configuration

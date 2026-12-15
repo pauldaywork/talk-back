@@ -20,20 +20,16 @@ type Reply = {
   signal: AbortSignal; queue: Promise<void>; sentences: string[]; player?: Bun.Subprocess<'pipe', 'ignore', 'ignore'>
 }
 
-// Longest block sent in one request: about the paragraphs tried in the voice-tester.
-export const BLOCK_CHARS = 500
+// Sentences in the first block, which waits for them unless the reply ends
+// sooner, and the most in each block after it. One sentence alone comes out
+// livelier than the rest; a short first block starts speech quickly.
+export const FIRST_BLOCK_SENTENCES = 2
+export const BLOCK_SENTENCES = 4
 
-// The sentences at the front that fit in one block; at least one.
-export function takeBlock(sentences: string[]): string {
-  let block = sentences.shift()!
-  while (sentences.length && block.length + 1 + sentences[0]!.length <= BLOCK_CHARS) block += ' ' + sentences.shift()
-  return block
-}
-
-// Streams the TTS's 24 kHz PCM into one pw-play per reply, in order. The first
-// sentence is sent as soon as it is written; after that, everything written
-// while one block plays goes in the next, so the voice drifts less than it
-// does between sentences sent one by one.
+// Streams the TTS's 24 kHz PCM into one pw-play per reply, in order, a block
+// of sentences per request, so the voice drifts less than it does between
+// sentences sent one by one. A later block doesn't wait to fill: it takes what
+// Claude has written, so speech never pauses for text.
 export class Speaker {
   private abort = new AbortController()
   private reply: Reply | undefined // the reply Claude is still writing
@@ -42,9 +38,14 @@ export class Speaker {
 
   constructor(private config: Config, private onAudio = () => {}) {}
 
-  // A piece of the reply as Claude writes it: each finished sentence is queued at once.
+  // A piece of the reply as Claude writes it: finished sentences are queued at once,
+  // except at the start of a reply, until there are enough for the first block.
   add(text: string, onSentence: (s: string) => void): void {
     const [finished, rest] = finishedSentences(this.pending + text)
+    if (!this.reply && splitSentences(finished).length < FIRST_BLOCK_SENTENCES) {
+      this.pending += text
+      return
+    }
     this.pending = rest
     if (finished) this.queue(finished, onSentence)
   }
@@ -72,7 +73,7 @@ export class Speaker {
     r.queue = r.queue.then(async () => {
       while (r.sentences.length) {
         if (r.signal.aborted) return
-        const block = takeBlock(r.sentences)
+        const block = r.sentences.splice(0, r.player ? BLOCK_SENTENCES : FIRST_BLOCK_SENTENCES).join(' ')
         r.player ??= Bun.spawn(
           ['pw-play', '--raw', '--rate', '24000', '--channels', '1', '--format', 's16', '-'],
           { stdin: 'pipe', stdout: 'ignore', stderr: 'ignore', signal: r.signal },
