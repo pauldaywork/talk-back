@@ -32,8 +32,8 @@ export const FIRST_BLOCK_SENTENCES = 2
 export const BLOCK_SENTENCES = 4
 export const MAX_BLOCK_CHARS = 1000
 // Silence written between blocks. Qwen3-TTS adds about 0.2 s of its own at a
-// clip's edges, so these make about 0.2 s after a paragraph, 0.5 s mid-paragraph.
-export const PARAGRAPH_PAUSE_MS = 0
+// clip's edges, so these make about 1.2 s after a paragraph, 0.5 s mid-paragraph.
+export const PARAGRAPH_PAUSE_MS = 1000
 export const SENTENCE_PAUSE_MS = 300
 
 // 80 ms of a quiet sine as 24 kHz s16 PCM: marks where a TTS block starts and ends.

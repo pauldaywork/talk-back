@@ -119,7 +119,7 @@ alias. `--pull` also downloads the images.
 | Pick the voice | `/talk-back voice` lists voices. `/talk-back voice sohee` picks one; the default is `dylan`. |
 | Test the voice | `/talk-back test short`, `medium` or `long` speaks a sample reply of one paragraph, two or five with the current voice and tone, in blocks, the way a reply is spoken. `short` is the default. |
 | Pick the tone | `/talk-back tone` lists tones. `/talk-back tone quiet` picks one; the default is `warm`. Takes effect at the next `/talk-back`. |
-| Set the paragraph pause | `/talk-back pause` shows the silence added after a paragraph. `/talk-back pause 0.5` sets it in seconds, decimals allowed, 0 to 10; the default is `0`. Takes effect at the next `/talk-back`, and at once for `/talk-back test`. |
+| Set the paragraph pause | `/talk-back pause` shows the silence added after a paragraph. `/talk-back pause 0.5` sets it in seconds, decimals allowed, 0 to 10; the default is `1`. Takes effect at the next `/talk-back`, and at once for `/talk-back test`. |
 | Pick the system prompt | `/talk-back prompt` lists the prompts in `hooks/lib/prompts.ts`. `/talk-back prompt original` picks one; the default is `reflective`. Takes effect at the next `/talk-back` and holds for the whole conversation. `reflective` reflects back what it heard, asks at most one question and doesn't flatter you; `original` is the earlier prompt, which just keeps the conversation going. |
 
 **Band buttons:** click them, or press Ctrl+X, Tab to the button, then Enter.
@@ -186,7 +186,7 @@ flowchart LR
   the turn, in blocks: two sentences first so speech starts quickly, then
   whole paragraphs until a block has at least four sentences. Blocks keep the
   voice steadier than sentences sent one by one. Between blocks the helper
-  adds silence, none of its own after a paragraph (only the TTS's ~0.2 s edges) and 0.5 s mid-paragraph. The
+  adds silence, about 1.2 s after a paragraph (`/talk-back pause` sets it) and 0.5 s mid-paragraph. The
   constants are in `helper/speaker.ts`. The odd loud sigh the voice makes in
   place of a word is silenced (`helper/sighGate.ts`). While Claude talks, the helper listens for
   "stop", which also drops the rest of the reply.

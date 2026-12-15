@@ -108,7 +108,7 @@ export async function canRamble($: EngineInterface): Promise<boolean> {
   return (await stored($, RAMBLE_KEY).catch(() => undefined)) !== 'off'
 }
 
-const PAUSE_KEY = 'pause' // seconds of silence after a paragraph; unset is the helper's default, 0
+const PAUSE_KEY = 'pause' // seconds of silence after a paragraph; unset is the helper's default, 1
 
 // `/talk-back pause` shows the pause after a paragraph; `/talk-back pause 0.5` sets it in seconds.
 export async function choosePause($: EngineInterface, pick: string): Promise<string> {
@@ -117,7 +117,7 @@ export async function choosePause($: EngineInterface, pick: string): Promise<str
     await $.store.set(PAUSE_KEY, String(s))
     return `talk-back will pause ${s} s after a paragraph. It takes effect at the next /talk-back.`
   }
-  const now = (await stored($, PAUSE_KEY)) ?? '0'
+  const now = (await stored($, PAUSE_KEY)) ?? '1'
   return `${pick ? `${pick} isn't a pause from 0 to 10 seconds. ` : ''}The pause after a paragraph is ${now} s. Set it with /talk-back pause <seconds>, such as /talk-back pause 0.5.`
 }
 

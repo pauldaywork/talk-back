@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
-import { MAX_BLOCK_CHARS, SENTENCE_PAUSE_MS, Speaker, takeBlock } from './speaker.ts'
+import { MAX_BLOCK_CHARS, PARAGRAPH_PAUSE_MS, SENTENCE_PAUSE_MS, Speaker, takeBlock } from './speaker.ts'
 
 let spoken: string[] // sentences sent to the TTS
 let seeds: number[] // the seed sent with each
@@ -42,7 +42,7 @@ test('a reply is spoken as two sentences, then whole paragraphs of at least four
   expect(spoken).toEqual(['Hello. How are you?', 'Fine. A. B. C. D.', 'E. F.'])
   expect(players.length).toBe(1)
   expect(players[0]!.played).toEqual([
-    'Hello. How are you?', `<${SENTENCE_PAUSE_MS} ms>`, 'Fine. A. B. C. D.', 'E. F.', // PARAGRAPH_PAUSE_MS is 0: no silence written
+    'Hello. How are you?', `<${SENTENCE_PAUSE_MS} ms>`, 'Fine. A. B. C. D.', `<${PARAGRAPH_PAUSE_MS} ms>`, 'E. F.',
   ])
   expect(players[0]!.isEnded).toBe(true)
 })
