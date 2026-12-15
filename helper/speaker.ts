@@ -1,3 +1,4 @@
+import { SighGate } from './sighGate.ts'
 import type { Config } from './config.ts'
 import { finishedSentences, splitSentences, toSentences, type Sentence } from './speechText.ts'
 
@@ -105,7 +106,12 @@ export class Speaker {
         const block = sentences.map(s => s.text).join(' ')
         onSentence(block)
         const res = await synthesize(block, this.config, r.signal, r.seed)
-        for await (const chunk of res.body!) { this.onAudio(); await r.player.stdin.write(chunk) }
+        const sighs = new SighGate()
+        for await (const chunk of res.body!) {
+          this.onAudio()
+          for (const audio of sighs.push(chunk)) await r.player.stdin.write(audio)
+        }
+        for (const audio of sighs.end()) if (audio.length) await r.player.stdin.write(audio)
       }
     })
     r.queue.catch(() => {}) // a failure waits for finish() to report it, not crash the helper
