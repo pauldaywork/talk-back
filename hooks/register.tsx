@@ -7,7 +7,7 @@ import { CONVERSATION_PROMPTS, HEADER_SYSTEM_PROMPT, parseHeader } from './lib/p
 import { encodeLine, parseHelperLine } from '../shared/protocol.ts'
 import { ConversationSession } from './lib/session.ts'
 import type { Header } from './lib/transcript.ts'
-import { canRamble, chooseMic, choosePrompt, chooseRamble, chooseTone, chooseVoice, conversationPrompt, helperEnv, micTest } from './settings.ts'
+import { canRamble, chooseMic, choosePrompt, chooseRamble, chooseTone, chooseVoice, conversationPrompt, helperEnv, micTest, voiceTest } from './settings.ts'
 
 const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as ConversationStatus)
 
@@ -134,8 +134,8 @@ export const register: Register = on => {
     cwd = e.cwd
     conversationDir = `${e.cwd}/.conversations`
     await $.command.register({
-      name: 'talk-back', description: 'Start a spoken conversation (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back voice picks the voice; /talk-back tone picks the speaking tone; /talk-back prompt picks the system prompt; /talk-back ramble on|off)',
-      argumentHint: '[end | mic [number | test] | voice [dylan | ryan | sohee | eric] | tone [name] | prompt [name] | ramble [on | off]]',
+      name: 'talk-back', description: 'Start a spoken conversation (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back test speaks a sample reply; /talk-back voice picks the voice; /talk-back tone picks the speaking tone; /talk-back prompt picks the system prompt; /talk-back ramble on|off)',
+      argumentHint: '[end | test | mic [number | test] | voice [dylan | ryan | sohee | eric] | tone [name] | prompt [name] | ramble [on | off]]',
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
@@ -163,6 +163,12 @@ export const register: Register = on => {
       // In the background: recording and playback outlast the hook's budget.
       void micTest($).catch(err => $.ui.toast(`Mic test failed: ${String(err)}`))
       return { text: 'Recording for 4 seconds — speak now…' }
+    }
+    if (verb === 'test') {
+      if (session?.isActive) return { text: 'A conversation is running. Run /talk-back end first.' }
+      // In the background: the sample plays for longer than the hook's budget.
+      void voiceTest($).catch(err => $.ui.toast(`Voice test failed: ${String(err)}`))
+      return { text: 'Speaking a sample reply with the current voice and tone…' }
     }
     if (verb === 'voice') return { text: await chooseVoice($, pick) }
     if (verb === 'tone') return { text: await chooseTone($, pick) }

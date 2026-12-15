@@ -122,6 +122,12 @@ export async function micTest($: EngineInterface) {
   $.ui.toast(`Mic test: peak ${peakDb} dBFS, RMS ${rmsDb} dBFS. ${advice}`)
 }
 
+// Speaks a sample reply with the chosen voice and tone.
+export async function voiceTest($: EngineInterface) {
+  const r = await $.process.run(['bun', `${$.plugin.root}/helper/voiceTest.ts`], { env: await helperEnv($), timeoutMs: 120000 })
+  if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `exit ${r.exitCode}`)
+}
+
 // The helper's environment: the chosen mic, voice and tone. Never throws.
 export async function helperEnv($: EngineInterface): Promise<Record<string, string>> {
   const env = await micEnv($)
