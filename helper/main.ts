@@ -3,6 +3,7 @@ import { loadConfig } from './config.ts'
 import { FRAME_MS } from './frames.ts'
 import { Latency, logLatency } from './latency.ts'
 import { micFrames } from './mic.ts'
+import { PAUSE_LOG, type Pause, Pauses } from './pauses.ts'
 import { LISTEN, REPLY_AFTER_SILENCE_MS, Segmenter, STOP_WATCH } from './segmenter.ts'
 import { ensureService, parakeetService, qwenService, warmUp } from './services.ts'
 import { Silero } from './silero.ts'
@@ -45,12 +46,19 @@ const mic = new AbortController()
 let transcribing = Promise.resolve()
 let silentMs = 0
 let hasSpoken = false // since the last listen or quiet
+const pauses = new Pauses()
+let heardText: string[] = [] // this turn's segments, for the pause log
+
+// One JSON line per pause in the user's turn: tuning data for ending turns on real speech.
+function logPause(p: Pause | null) {
+  if (p) logLatency(`${JSON.stringify({ at: new Date().toISOString(), ...p, text: heardText.join(' ') })}\n`, PAUSE_LOG)
+}
 
 async function heardSegment(audio: Float32Array) {
   try {
     const text = await transcribe(audio, config)
     latency.mark('text')
-    if (text) emit({ type: 'segment', text })
+    if (text) { heardText.push(text); emit({ type: 'segment', text }) }
   } catch (error) {
     emit({ type: 'error', message: `Didn't catch that: ${(error as Error).message}` })
   }
@@ -66,6 +74,7 @@ async function runMic() {
   for await (const frame of micFrames(mic.signal)) {
     const p = await vad.probability(frame)
     if (mode === 'listening') {
+      logPause(pauses.frame(p >= LISTEN.threshold))
       const audio = listen.push(frame, p)
       if (audio) {
         latency.mark('closed', audio.length / 16000)
@@ -128,8 +137,8 @@ emit({ type: 'ready' })
 
 for await (const line of console) {
   const cmd = parseModLine(line)
-  if (cmd?.type === 'listen') { latency.reset(); listen.reset(); vad.reset(); silentMs = 0; hasSpoken = false; mode = 'listening' }
-  else if (cmd?.type === 'pause') { latency.mark('asked'); if (mode === 'listening') mode = 'paused' } // never cut the stop check
+  if (cmd?.type === 'listen') { latency.reset(); listen.reset(); vad.reset(); silentMs = 0; hasSpoken = false; pauses.listen(); heardText = []; mode = 'listening' }
+  else if (cmd?.type === 'pause') { latency.mark('asked'); if (mode === 'listening') { logPause(pauses.sent()); mode = 'paused' } } // never cut the stop check
   else if (cmd?.type === 'say') { latency.mark('first', cmd.text.length); startReply(); speaker.add(cmd.text, onSentence) }
   else if (cmd?.type === 'speak') { latency.mark('first', cmd.text.length); void endReply(cmd.text) }
   else if (cmd?.type === 'stop') speaker.stop()

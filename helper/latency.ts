@@ -44,7 +44,8 @@ export class Latency {
   }
 }
 
-export const LATENCY_LOG = `${process.env.XDG_CACHE_HOME || `${homedir()}/.cache`}/talk-back/latency.log`
+export const CACHE_DIR = `${process.env.XDG_CACHE_HOME || `${homedir()}/.cache`}/talk-back`
+export const LATENCY_LOG = `${CACHE_DIR}/latency.log`
 
 let writing = Promise.resolve() // one write at a time, so lines stay in order
 
