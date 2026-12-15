@@ -1,0 +1,15 @@
+dylan seed 101: 5 blocks, seeds sent 101
+dylan seed 202: 5 blocks, seeds sent 202
+dylan seed 303: 5 blocks, seeds sent 303
+sohee seed 101: 5 blocks, seeds sent 101
+sohee seed 202: 5 blocks, seeds sent 202
+sohee seed 303: 5 blocks, seeds sent 303
+serena seed 101: 5 blocks, seeds sent 101
+serena seed 202: 5 blocks, seeds sent 202
+serena seed 303: 5 blocks, seeds sent 303
+dylan-temp0.7 seed 101: 5 blocks, seeds sent 101
+dylan-temp0.7 seed 202: 5 blocks, seeds sent 202
+dylan-temp0.7 seed 303: 5 blocks, seeds sent 303
+dylan-subtemp0.7 seed 101: 5 blocks, seeds sent 101
+dylan-subtemp0.7 seed 202: 5 blocks, seeds sent 202
+dylan-subtemp0.7 seed 303: 5 blocks, seeds sent 303
