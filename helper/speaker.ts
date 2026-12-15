@@ -2,13 +2,14 @@ import type { Config } from './config.ts'
 import { finishedSentences, splitSentences, stripMarkdown } from './speechText.ts'
 
 // Qwen3-TTS's 24 kHz PCM for one sentence, streamed as it is made.
-export async function synthesize(text: string, config: Config, signal: AbortSignal): Promise<Response> {
+// A seed makes its sampling repeatable: blocks of one reply share one, so they sound alike.
+export async function synthesize(text: string, config: Config, signal: AbortSignal, seed?: number): Promise<Response> {
   const res = await fetch(`${config.ttsUrl}/audio/speech`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: config.model, voice: config.voice, instructions: config.instructions,
-      language: 'English', input: text, response_format: 'pcm', stream: true, subtalker_top_k: config.subtalkerTopK,
+      language: 'English', input: text, response_format: 'pcm', stream: true, subtalker_top_k: config.subtalkerTopK, seed,
     }),
     signal,
   })
@@ -17,7 +18,7 @@ export async function synthesize(text: string, config: Config, signal: AbortSign
 }
 
 type Reply = {
-  signal: AbortSignal; queue: Promise<void>; sentences: string[]; player?: Bun.Subprocess<'pipe', 'ignore', 'ignore'>
+  signal: AbortSignal; queue: Promise<void>; sentences: string[]; seed: number; player?: Bun.Subprocess<'pipe', 'ignore', 'ignore'>
 }
 
 // Sentences in the first block, which waits for them unless the reply ends
@@ -68,7 +69,7 @@ export class Speaker {
   }
 
   private queue(text: string, onSentence: (s: string) => void): void {
-    const r = (this.reply ??= { signal: this.abort.signal, queue: this.last.then(() => {}, () => {}), sentences: [] })
+    const r = (this.reply ??= { signal: this.abort.signal, queue: this.last.then(() => {}, () => {}), sentences: [], seed: Math.floor(Math.random() * 2 ** 31) })
     r.sentences.push(...splitSentences(stripMarkdown(text)))
     r.queue = r.queue.then(async () => {
       while (r.sentences.length) {
@@ -79,7 +80,7 @@ export class Speaker {
           { stdin: 'pipe', stdout: 'ignore', stderr: 'ignore', signal: r.signal },
         )
         onSentence(block)
-        const res = await synthesize(block, this.config, r.signal)
+        const res = await synthesize(block, this.config, r.signal, r.seed)
         for await (const chunk of res.body!) { this.onAudio(); await r.player.stdin.write(chunk) }
       }
     })

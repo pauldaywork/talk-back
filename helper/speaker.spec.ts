@@ -2,14 +2,16 @@ import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { Speaker } from './speaker.ts'
 
 let spoken: string[] // sentences sent to the TTS
+let seeds: number[] // the seed sent with each
 let players: { played: string[]; isEnded: boolean; isKilled: boolean }[]
 let onFetch = (_: string) => {}
 
 beforeEach(() => {
-  spoken = []; players = []; onFetch = () => {}
+  spoken = []; seeds = []; players = []; onFetch = () => {}
   spyOn(globalThis, 'fetch').mockImplementation((async (_: string, init: RequestInit) => {
-    const { input } = JSON.parse(String(init.body))
+    const { input, seed } = JSON.parse(String(init.body))
     spoken.push(input)
+    seeds.push(seed)
     onFetch(input)
     await Bun.sleep(1)
     init.signal?.throwIfAborted()
@@ -41,6 +43,15 @@ test('a reply is spoken in blocks of two sentences, then four, into one player',
   expect(players.length).toBe(1)
   expect(players[0]!.played.join(' ')).toBe('Hello. How are you? Fine. A. B. C. D. E.')
   expect(players[0]!.isEnded).toBe(true)
+})
+
+test('every block of a reply shares one seed, and the next reply gets a new one', async () => {
+  const s = new Speaker(config)
+  await s.end('A. B.\n\nC. D. E. F.\n\nG.', () => {})
+  await s.end('H. I.', () => {})
+  expect(seeds.length).toBe(4)
+  expect(new Set(seeds.slice(0, 3)).size).toBe(1)
+  expect(seeds[3]).not.toBe(seeds[0])
 })
 
 test('the first block waits for two sentences, and a later block takes what is written, without waiting', async () => {
