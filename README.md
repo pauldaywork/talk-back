@@ -185,7 +185,7 @@ flowchart LR
   the turn, in blocks: two sentences first so speech starts quickly, then
   whole paragraphs until a block has at least four sentences. Blocks keep the
   voice steadier than sentences sent one by one. Between blocks the helper
-  adds silence, about 1.5 s after a paragraph and 0.5 s mid-paragraph. The
+  adds silence, none of its own after a paragraph (only the TTS's ~0.2 s edges) and 0.5 s mid-paragraph. The
   constants are in `helper/speaker.ts`. The odd loud sigh the voice makes in
   place of a word is silenced (`helper/sighGate.ts`). While Claude talks, the helper listens for
   "stop", which also drops the rest of the reply.

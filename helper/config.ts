@@ -2,6 +2,7 @@ import { TONES, VOICES } from '../shared/voices.ts'
 
 export type Config = {
   ttsUrl: string; model: string; voice: string; instructions: string; subtalkerTopK: number; parakeetUrl: string
+  beeps?: boolean // debug: a high beep before each TTS block, a low one after
 }
 
 // The voice is /talk-back voice's pick, passed in TALKBACK_VOICE; the first voice otherwise.
@@ -12,5 +13,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     instructions: env.TALKBACK_INSTRUCTIONS || TONES.warm,
     subtalkerTopK: 20, // the voice-tester's starred pick: steadier delivery than the server default
     parakeetUrl: 'http://127.0.0.1:5092',
+    beeps: env.TALKBACK_BEEPS !== '0', // shortcut: on by default while debugging pauses, set false once done
   }
 }

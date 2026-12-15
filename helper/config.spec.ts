@@ -5,7 +5,7 @@ test('Qwen3-TTS as dylan by default', () => {
   expect(loadConfig({})).toEqual({
     ttsUrl: 'http://127.0.0.1:8881/v1', model: 'qwen3-tts', voice: 'dylan',
     instructions: "Very calm, soft and low-pitched but don't speak slowly. Keep the pitch level throughout, and do not rise at the end of questions.",
-    subtalkerTopK: 20, parakeetUrl: 'http://127.0.0.1:5092',
+    subtalkerTopK: 20, parakeetUrl: 'http://127.0.0.1:5092', beeps: true,
   })
 })
 

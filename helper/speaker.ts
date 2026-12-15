@@ -32,9 +32,18 @@ export const FIRST_BLOCK_SENTENCES = 2
 export const BLOCK_SENTENCES = 4
 export const MAX_BLOCK_CHARS = 1000
 // Silence written between blocks. Qwen3-TTS adds about 0.2 s of its own at a
-// clip's edges, so these make about 1.5 s after a paragraph, 0.5 s mid-paragraph.
-export const PARAGRAPH_PAUSE_MS = 1300
+// clip's edges, so these make about 0.2 s after a paragraph, 0.5 s mid-paragraph.
+export const PARAGRAPH_PAUSE_MS = 0
 export const SENTENCE_PAUSE_MS = 300
+
+// 80 ms of a quiet sine as 24 kHz s16 PCM: marks where a TTS block starts and ends.
+function beep(hz: number): Uint8Array {
+  const pcm = new Int16Array(24000 * 0.08)
+  for (let i = 0; i < pcm.length; i++) pcm[i] = Math.round(6000 * Math.sin(2 * Math.PI * hz * i / 24000))
+  return new Uint8Array(pcm.buffer)
+}
+const START_BEEP = beep(880)
+const END_BEEP = beep(440)
 
 // The sentences at the front that make the next block.
 export function takeBlock(sentences: Sentence[], isFirst: boolean): Sentence[] {
@@ -107,11 +116,13 @@ export class Speaker {
         onSentence(block)
         const res = await synthesize(block, this.config, r.signal, r.seed)
         const sighs = new SighGate()
+        if (this.config.beeps) await r.player.stdin.write(START_BEEP)
         for await (const chunk of res.body!) {
           this.onAudio()
           for (const audio of sighs.push(chunk)) await r.player.stdin.write(audio)
         }
         for (const audio of sighs.end()) if (audio.length) await r.player.stdin.write(audio)
+        if (this.config.beeps) await r.player.stdin.write(END_BEEP)
       }
     })
     r.queue.catch(() => {}) // a failure waits for finish() to report it, not crash the helper
