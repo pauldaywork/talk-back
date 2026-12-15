@@ -2,8 +2,9 @@ import { expect, test } from 'bun:test'
 import { finishedSentences, isStopCommand, splitSentences, stripMarkdown, toSentences } from './speechText.ts'
 
 test('markdown is removed and code skipped', () => {
-  expect(stripMarkdown('## Hi\n- **one** [two](http://x)\n```js\nx()\n```\nDone.'))
+  expect(stripMarkdown('Hi\n**one** [two](http://x)\n```js\nx()\n```\nDone.'))
     .toBe('Hi\none two\n\nDone.') // the skipped code leaves a paragraph break
+  expect(stripMarkdown('One.\n\n- two')).toBe('One.\n\n- two') // lists are the prompt's job: the break stays
   expect(stripMarkdown('One.\n\n\n\nTwo.\n\n')).toBe('One.\n\nTwo.\n\n')
 })
 

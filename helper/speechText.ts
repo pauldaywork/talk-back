@@ -1,14 +1,13 @@
 // Adapted from herdr-speak's strip_markdown, itself from privateer-speak's
 // stripMarkdown (src/distill.ts, MIT, (c) 2026 Patrick (zahnno)).
-// A safety net: the system prompt already asks for plain speech.
+// A safety net for what the system prompt's spoken format can't prevent; headings
+// and lists are left to the prompt, since stripping them here lost paragraph breaks.
 export function stripMarkdown(text: string): string {
   return text
     .replace(/```[\s\S]*?(```|$)/g, ' ')
     .replace(/^\s*\|.*\|\s*$/gm, ' ')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/https?:\/\/\S+/g, ' ')
-    .replace(/^\s{0,3}#{1,6}\s*/gm, '')
-    .replace(/^\s*([-*+]|\d+\.)\s+/gm, '')
     .replace(/[*_`~]+/g, '')
     .split('\n').map(l => l.trim()).join('\n')
     .replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '') // a blank line still ends a paragraph
