@@ -50,10 +50,11 @@ export const LATENCY_LOG = `${CACHE_DIR}/latency.log`
 let writing = Promise.resolve() // one write at a time, so lines stay in order
 
 // Measuring never breaks or slows a session: a failed write is dropped.
-export function logLatency(line: string | undefined, path = LATENCY_LOG): void {
+// `mode` applies when the file is created (pauses.log holds journal text).
+export function logLatency(line: string | undefined, path = LATENCY_LOG, mode?: number): void {
   if (!line) return
   writing = writing
     .then(() => mkdir(path.slice(0, path.lastIndexOf('/')), { recursive: true }))
-    .then(() => appendFile(path, line))
+    .then(() => appendFile(path, line, { mode }))
     .catch(() => {})
 }

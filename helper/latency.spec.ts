@@ -47,3 +47,14 @@ test('lines are appended to the log, and a failed write is dropped', async () =>
   expect(await Bun.file(`${dir}/a/latency.log`).text()).toBe('one\ntwo\n')
   await Bun.$`rm -rf ${dir}`
 })
+
+test('a log made with a mode is private; the default log is not changed', async () => {
+  const dir = `${process.env.TMPDIR ?? '/tmp'}/talk-back-mode-${process.pid}`
+  logLatency('x\n', `${dir}/pauses.log`, 0o600)
+  logLatency('y\n', `${dir}/latency.log`)
+  await Bun.sleep(50)
+  const mode = async (f: string) => (await Bun.file(`${dir}/${f}`).stat()).mode & 0o777
+  expect(await mode('pauses.log')).toBe(0o600)
+  expect(await mode('latency.log')).not.toBe(0o600)
+  await Bun.$`rm -rf ${dir}`
+})

@@ -56,7 +56,7 @@ let heardText: string[] = [] // this turn's segments, for the pause log
 
 // One JSON line per pause in the user's turn: tuning data for ending turns on real speech.
 function logPause(p: Pause | null) {
-  if (p) logLatency(`${JSON.stringify({ at: new Date().toISOString(), ...p, text: heardText.join(' ') })}\n`, PAUSE_LOG)
+  if (p) logLatency(`${JSON.stringify({ at: new Date().toISOString(), ...p, text: heardText.join(' ') })}\n`, PAUSE_LOG, 0o600) // journal text: private
 }
 
 async function heardSegment(audio: Float32Array) {
