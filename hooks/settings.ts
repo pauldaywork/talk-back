@@ -134,6 +134,19 @@ export async function chooseDebug($: EngineInterface, pick: string): Promise<str
   return `${pick ? `There is no debug setting ${pick}. ` : ''}Debug is ${state}: when true, a high beep plays before each block of speech and a low one after. Set it with /talk-back debug true|false.`
 }
 
+const RECORD_KEY = 'record' // 'on' saves each session's mic and messages for replaying; unset is off
+
+// `/talk-back record` shows whether sessions are recorded; `/talk-back record on|off` sets it.
+export async function chooseRecord($: EngineInterface, pick: string): Promise<string> {
+  const name = pick.toLowerCase()
+  if (name === 'on' || name === 'off') {
+    await $.store.set(RECORD_KEY, name)
+    return `Recording is ${name}. It takes effect at the next /talk-back.`
+  }
+  const state = (await stored($, RECORD_KEY)) === 'on' ? 'on' : 'off'
+  return `${pick ? `There is no record setting ${pick}. ` : ''}Recording is ${state}: when on, each session's mic audio and events are saved in ~/.cache/talk-back/recordings, to replay offline. Set it with /talk-back record on|off.`
+}
+
 // Records, plays back and reports levels from the mic a session would use.
 export async function micTest($: EngineInterface) {
   const env = await micEnv($)
@@ -157,7 +170,7 @@ export async function voiceTest($: EngineInterface, size: string) {
   if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `exit ${r.exitCode}`)
 }
 
-// The helper's environment: the chosen mic, voice, tone, paragraph pause and debug. Never throws.
+// The helper's environment: the chosen mic, voice, tone, paragraph pause, debug and recording. Never throws.
 export async function helperEnv($: EngineInterface): Promise<Record<string, string>> {
   const env = await micEnv($)
   const voice = await stored($, VOICE_KEY).catch(() => undefined)
@@ -167,5 +180,6 @@ export async function helperEnv($: EngineInterface): Promise<Record<string, stri
   const pause = await stored($, PAUSE_KEY).catch(() => undefined)
   if (pause) env.TALKBACK_PAUSE_S = pause
   if ((await stored($, DEBUG_KEY).catch(() => undefined)) === 'true') env.TALKBACK_DEBUG = 'true'
+  if ((await stored($, RECORD_KEY).catch(() => undefined)) === 'on') env.TALKBACK_RECORD = 'true'
   return env
 }

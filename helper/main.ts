@@ -4,6 +4,7 @@ import { FRAME_MS } from './frames.ts'
 import { Latency, logLatency } from './latency.ts'
 import { micFrames } from './mic.ts'
 import { PAUSE_LOG, type Pause, Pauses } from './pauses.ts'
+import { Recorder } from './recorder.ts'
 import { LISTEN, REPLY_AFTER_SILENCE_MS, Segmenter, STOP_WATCH } from './segmenter.ts'
 import { ensureService, parakeetService, qwenService, warmUp } from './services.ts'
 import { Silero } from './silero.ts'
@@ -11,13 +12,17 @@ import { Speaker } from './speaker.ts'
 import { isStopCommand } from './speechText.ts'
 import { transcribe } from './stt.ts'
 
-const emit = (msg: HelperToMod) => process.stdout.write(encodeLine(msg))
-
 type Mode = 'paused' | 'listening' | 'speaking'
 let mode: Mode = 'paused'
 let speaking = '' // the sentence on the speakers now, to ignore its own "stop"
 
 const config = loadConfig()
+// /talk-back record on: the whole session's mic and messages, for replaying offline.
+const recorder = config.record ? new Recorder() : undefined
+const emit = (msg: HelperToMod) => {
+  recorder?.event({ from: 'helper', ...msg })
+  process.stdout.write(encodeLine(msg))
+}
 const deps = {
   fetch,
   exec: async (argv: string[]) => {
@@ -72,6 +77,7 @@ async function heardWhileSpeaking(audio: Float32Array) {
 
 async function runMic() {
   for await (const frame of micFrames(mic.signal)) {
+    recorder?.frame(frame)
     const p = await vad.probability(frame)
     if (mode === 'listening') {
       logPause(pauses.frame(p >= LISTEN.threshold))
@@ -137,6 +143,7 @@ emit({ type: 'ready' })
 
 for await (const line of console) {
   const cmd = parseModLine(line)
+  if (cmd) recorder?.event({ from: 'mod', ...cmd })
   if (cmd?.type === 'listen') { latency.reset(); listen.reset(); vad.reset(); silentMs = 0; hasSpoken = false; pauses.listen(); heardText = []; mode = 'listening' }
   else if (cmd?.type === 'pause') { latency.mark('asked'); if (mode === 'listening') { logPause(pauses.sent()); mode = 'paused' } } // never cut the stop check
   else if (cmd?.type === 'say') { latency.mark('first', cmd.text.length); startReply(); speaker.add(cmd.text, onSentence) }

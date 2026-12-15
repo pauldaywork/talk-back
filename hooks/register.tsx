@@ -7,7 +7,7 @@ import { CONVERSATION_PROMPTS, HEADER_SYSTEM_PROMPT, parseHeader } from './lib/p
 import { encodeLine, parseHelperLine } from '../shared/protocol.ts'
 import { ConversationSession } from './lib/session.ts'
 import type { Header } from './lib/transcript.ts'
-import { canRamble, chooseDebug, chooseMic, choosePause, choosePrompt, chooseRamble, chooseTone, chooseVoice, conversationPrompt, helperEnv, micTest, TEST_SIZES, voiceTest } from './settings.ts'
+import { canRamble, chooseDebug, chooseMic, choosePause, choosePrompt, chooseRamble, chooseRecord, chooseTone, chooseVoice, conversationPrompt, helperEnv, micTest, TEST_SIZES, voiceTest } from './settings.ts'
 
 const status = atom({ plugin: 'talk-back', key: 'status' } as const, { kind: 'idle' } as ConversationStatus)
 
@@ -134,8 +134,8 @@ export const register: Register = on => {
     cwd = e.cwd
     conversationDir = `${e.cwd}/.conversations`
     await $.command.register({
-      name: 'talk-back', description: 'Start a spoken conversation (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back test short|medium|long speaks a sample reply; /talk-back voice picks the voice; /talk-back tone picks the speaking tone; /talk-back prompt picks the system prompt; /talk-back pause sets the seconds after a paragraph; /talk-back debug true|false beeps around each block; /talk-back ramble on|off)',
-      argumentHint: '[end | test [short | medium | long] | mic [number | test] | voice [dylan | ryan | sohee | eric] | tone [name] | prompt [name] | pause [seconds] | debug [true | false] | ramble [on | off]]',
+      name: 'talk-back', description: 'Start a spoken conversation (/talk-back end saves and stops; /talk-back mic picks the mic; /talk-back mic test records and plays back; /talk-back test short|medium|long speaks a sample reply; /talk-back voice picks the voice; /talk-back tone picks the speaking tone; /talk-back prompt picks the system prompt; /talk-back pause sets the seconds after a paragraph; /talk-back debug true|false beeps around each block; /talk-back record on|off saves session audio to replay; /talk-back ramble on|off)',
+      argumentHint: '[end | test [short | medium | long] | mic [number | test] | voice [dylan | ryan | sohee | eric] | tone [name] | prompt [name] | pause [seconds] | debug [true | false] | record [on | off] | ramble [on | off]]',
     })
     endTool = (await $.tool.register({
       name: END_TOOL,
@@ -176,6 +176,7 @@ export const register: Register = on => {
     if (verb === 'tone') return { text: await chooseTone($, pick) }
     if (verb === 'prompt') return { text: await choosePrompt($, pick) }
     if (verb === 'debug') return { text: await chooseDebug($, pick) }
+    if (verb === 'record') return { text: await chooseRecord($, pick) }
     if (verb === 'pause') return { text: await choosePause($, pick) }
     if (verb === 'ramble') return { text: await chooseRamble($, pick) }
     if (verb === 'mic') {

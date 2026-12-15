@@ -355,6 +355,18 @@ test('/talk-back ramble shows and sets ramble mode', async ($, on) => {
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'ramble maybe' })).text).toContain('There is no ramble setting maybe')
 })
 
+test('/talk-back record shows and sets recording, and the helper gets it', async ($, on) => {
+  const store = new Map<string, unknown>()
+  const opened = micHarness(on, store)
+  await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'record' })).text).toContain('Recording is off')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'record on' })).text).toContain('Recording is on.')
+  expect(store.get('record')).toBe('on')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'record maybe' })).text).toContain('There is no record setting maybe')
+  await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
+  expect(opened.at(-1)?.env).toEqual({ TALKBACK_RECORD: 'true' })
+})
+
 for (const setting of ['on', 'off']) {
   test(`with ramble mode ${setting}, the band ${setting === 'on' ? 'shows' : "doesn't show"} a ramble`, async ($, on) => {
     const store = new Map<string, unknown>()
