@@ -9,6 +9,10 @@ test('Qwen3-TTS as dylan by default', () => {
   })
 })
 
+test('the paragraph pause comes from TALKBACK_PAUSE_S, in seconds', () => {
+  expect(loadConfig({ TALKBACK_PAUSE_S: '0.75' }).paragraphPauseMs).toBe(750)
+})
+
 test('the voice comes from TALKBACK_VOICE', () => {
   expect(loadConfig({ TALKBACK_VOICE: 'sohee' }).voice).toBe('sohee')
 })

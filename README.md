@@ -119,6 +119,7 @@ alias. `--pull` also downloads the images.
 | Pick the voice | `/talk-back voice` lists voices. `/talk-back voice sohee` picks one; the default is `dylan`. |
 | Test the voice | `/talk-back test short`, `medium` or `long` speaks a sample reply of one paragraph, two or five with the current voice and tone, in blocks, the way a reply is spoken. `short` is the default. |
 | Pick the tone | `/talk-back tone` lists tones. `/talk-back tone quiet` picks one; the default is `warm`. Takes effect at the next `/talk-back`. |
+| Set the paragraph pause | `/talk-back pause` shows the silence added after a paragraph. `/talk-back pause 0.5` sets it in seconds, decimals allowed, 0 to 10; the default is `0`. Takes effect at the next `/talk-back`, and at once for `/talk-back test`. |
 | Pick the system prompt | `/talk-back prompt` lists the prompts in `hooks/lib/prompts.ts`. `/talk-back prompt original` picks one; the default is `reflective`. Takes effect at the next `/talk-back` and holds for the whole conversation. `reflective` reflects back what it heard, asks at most one question and doesn't flatter you; `original` is the earlier prompt, which just keeps the conversation going. |
 
 **Band buttons:** click them, or press Ctrl+X, Tab to the button, then Enter.

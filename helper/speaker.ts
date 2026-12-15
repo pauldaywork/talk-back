@@ -111,7 +111,7 @@ export class Speaker {
           { stdin: 'pipe', stdout: 'ignore', stderr: 'ignore', signal: r.signal },
         )
         if (r.pauseMs) await r.player.stdin.write(new Uint8Array(r.pauseMs * 48)) // 24 kHz, 2 bytes a sample
-        r.pauseMs = sentences.at(-1)!.endsParagraph ? PARAGRAPH_PAUSE_MS : SENTENCE_PAUSE_MS
+        r.pauseMs = sentences.at(-1)!.endsParagraph ? this.config.paragraphPauseMs ?? PARAGRAPH_PAUSE_MS : SENTENCE_PAUSE_MS
         const block = sentences.map(s => s.text).join(' ')
         onSentence(block)
         const res = await synthesize(block, this.config, r.signal, r.seed)
