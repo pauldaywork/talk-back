@@ -1,5 +1,5 @@
 import type { Config } from './config.ts'
-import { finishedSentences, splitSentences, stripMarkdown } from './speechText.ts'
+import { finishedSentences, splitSentences, toSentences, type Sentence } from './speechText.ts'
 
 // Qwen3-TTS's 24 kHz PCM for one sentence, streamed as it is made.
 // A seed makes its sampling repeatable: blocks of one reply share one, so they sound alike.
@@ -18,14 +18,35 @@ export async function synthesize(text: string, config: Config, signal: AbortSign
 }
 
 type Reply = {
-  signal: AbortSignal; queue: Promise<void>; sentences: string[]; seed: number; player?: Bun.Subprocess<'pipe', 'ignore', 'ignore'>
+  signal: AbortSignal; queue: Promise<void>; sentences: Sentence[]; pauseMs: number; seed: number
+  player?: Bun.Subprocess<'pipe', 'ignore', 'ignore'>
 }
 
 // Sentences in the first block, which waits for them unless the reply ends
-// sooner, and the most in each block after it. One sentence alone comes out
-// livelier than the rest; a short first block starts speech quickly.
+// sooner: a short first block starts speech quickly, and one sentence alone
+// comes out livelier than the rest.
 export const FIRST_BLOCK_SENTENCES = 2
+// A later block takes whole paragraphs until it has at least this many
+// sentences (most past replies' paragraphs have one to three), up to MAX_BLOCK_CHARS.
 export const BLOCK_SENTENCES = 4
+export const MAX_BLOCK_CHARS = 1000
+// Silence written between blocks. Qwen3-TTS adds about 0.2 s of its own at a
+// clip's edges, so these make about 1.5 s after a paragraph, 0.5 s mid-paragraph.
+export const PARAGRAPH_PAUSE_MS = 1300
+export const SENTENCE_PAUSE_MS = 300
+
+// The sentences at the front that make the next block.
+export function takeBlock(sentences: Sentence[], isFirst: boolean): Sentence[] {
+  if (isFirst) return sentences.splice(0, FIRST_BLOCK_SENTENCES)
+  let n = 0
+  let chars = 0
+  while (n < sentences.length) {
+    chars += sentences[n]!.text.length + 1
+    if (n > 0 && chars > MAX_BLOCK_CHARS) break
+    if (sentences[n++]!.endsParagraph && n >= BLOCK_SENTENCES) break
+  }
+  return sentences.splice(0, n)
+}
 
 // Streams the TTS's 24 kHz PCM into one pw-play per reply, in order, a block
 // of sentences per request, so the voice drifts less than it does between
@@ -53,7 +74,7 @@ export class Speaker {
 
   // The rest of the reply: resolves once all of it has played, or was stopped.
   end(text: string, onSentence: (s: string) => void): Promise<'done' | 'stopped'> {
-    this.queue(this.pending + text, onSentence)
+    this.queue(this.pending + text, onSentence, true)
     this.pending = ''
     const ended = this.finish(this.reply!)
     this.reply = undefined
@@ -68,17 +89,20 @@ export class Speaker {
     this.pending = ''
   }
 
-  private queue(text: string, onSentence: (s: string) => void): void {
-    const r = (this.reply ??= { signal: this.abort.signal, queue: this.last.then(() => {}, () => {}), sentences: [], seed: Math.floor(Math.random() * 2 ** 31) })
-    r.sentences.push(...splitSentences(stripMarkdown(text)))
+  private queue(text: string, onSentence: (s: string) => void, endsReply = false): void {
+    const r = (this.reply ??= { signal: this.abort.signal, queue: this.last.then(() => {}, () => {}), sentences: [], pauseMs: 0, seed: Math.floor(Math.random() * 2 ** 31) })
+    r.sentences.push(...toSentences(text, endsReply))
     r.queue = r.queue.then(async () => {
       while (r.sentences.length) {
         if (r.signal.aborted) return
-        const block = r.sentences.splice(0, r.player ? BLOCK_SENTENCES : FIRST_BLOCK_SENTENCES).join(' ')
+        const sentences = takeBlock(r.sentences, !r.player)
         r.player ??= Bun.spawn(
           ['pw-play', '--raw', '--rate', '24000', '--channels', '1', '--format', 's16', '-'],
           { stdin: 'pipe', stdout: 'ignore', stderr: 'ignore', signal: r.signal },
         )
+        if (r.pauseMs) await r.player.stdin.write(new Uint8Array(r.pauseMs * 48)) // 24 kHz, 2 bytes a sample
+        r.pauseMs = sentences.at(-1)!.endsParagraph ? PARAGRAPH_PAUSE_MS : SENTENCE_PAUSE_MS
+        const block = sentences.map(s => s.text).join(' ')
         onSentence(block)
         const res = await synthesize(block, this.config, r.signal, r.seed)
         for await (const chunk of res.body!) { this.onAudio(); await r.player.stdin.write(chunk) }

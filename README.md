@@ -182,9 +182,11 @@ flowchart LR
 - **Replies:** a question or request phrase is sent after 2 s. Anything else
   is sent after 6 s of silence. The rule is in `hooks/lib/turnRule.ts`.
 - **Speaking:** Qwen3-TTS speaks the reply as Claude writes it, not after
-  the turn, in blocks: two sentences first so speech starts quickly, then up
-  to four at a time. Blocks keep the voice steadier than sentences sent one
-  by one. The constants are in `helper/speaker.ts`. While Claude talks, the helper listens for
+  the turn, in blocks: two sentences first so speech starts quickly, then
+  whole paragraphs until a block has at least four sentences. Blocks keep the
+  voice steadier than sentences sent one by one. Between blocks the helper
+  adds silence, about 1.5 s after a paragraph and 0.5 s mid-paragraph. The
+  constants are in `helper/speaker.ts`. While Claude talks, the helper listens for
   "stop", which also drops the rest of the reply.
 
 ## Configuration
