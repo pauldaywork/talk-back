@@ -121,6 +121,19 @@ export async function choosePause($: EngineInterface, pick: string): Promise<str
   return `${pick ? `${pick} isn't a pause from 0 to 10 seconds. ` : ''}The pause after a paragraph is ${now} s. Set it with /talk-back pause <seconds>, such as /talk-back pause 0.5.`
 }
 
+const DEBUG_KEY = 'debug' // 'true' beeps around each TTS block; unset is false
+
+// `/talk-back debug` shows whether debug is on; `/talk-back debug true|false` sets it.
+export async function chooseDebug($: EngineInterface, pick: string): Promise<string> {
+  const name = pick.toLowerCase()
+  if (name === 'true' || name === 'false') {
+    await $.store.set(DEBUG_KEY, name)
+    return `Debug is ${name}. It takes effect at the next /talk-back, and at once for /talk-back test.`
+  }
+  const state = (await stored($, DEBUG_KEY)) === 'true' ? 'true' : 'false'
+  return `${pick ? `There is no debug setting ${pick}. ` : ''}Debug is ${state}: when true, a high beep plays before each block of speech and a low one after. Set it with /talk-back debug true|false.`
+}
+
 // Records, plays back and reports levels from the mic a session would use.
 export async function micTest($: EngineInterface) {
   const env = await micEnv($)
@@ -144,7 +157,7 @@ export async function voiceTest($: EngineInterface, size: string) {
   if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `exit ${r.exitCode}`)
 }
 
-// The helper's environment: the chosen mic, voice, tone and paragraph pause. Never throws.
+// The helper's environment: the chosen mic, voice, tone, paragraph pause and debug. Never throws.
 export async function helperEnv($: EngineInterface): Promise<Record<string, string>> {
   const env = await micEnv($)
   const voice = await stored($, VOICE_KEY).catch(() => undefined)
@@ -153,5 +166,6 @@ export async function helperEnv($: EngineInterface): Promise<Record<string, stri
   if (tone && Object.hasOwn(TONES, tone)) env.TALKBACK_INSTRUCTIONS = TONES[tone]
   const pause = await stored($, PAUSE_KEY).catch(() => undefined)
   if (pause) env.TALKBACK_PAUSE_S = pause
+  if ((await stored($, DEBUG_KEY).catch(() => undefined)) === 'true') env.TALKBACK_DEBUG = 'true'
   return env
 }

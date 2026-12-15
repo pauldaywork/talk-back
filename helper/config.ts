@@ -15,6 +15,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     subtalkerTopK: 20, // the voice-tester's starred pick: steadier delivery than the server default
     parakeetUrl: 'http://127.0.0.1:5092',
     paragraphPauseMs: env.TALKBACK_PAUSE_S ? Math.round(Number(env.TALKBACK_PAUSE_S) * 1000) : undefined,
-    beeps: env.TALKBACK_BEEPS !== '0', // shortcut: on by default while debugging pauses, set false once done
+    beeps: env.TALKBACK_DEBUG === 'true', // /talk-back debug true
   }
 }
