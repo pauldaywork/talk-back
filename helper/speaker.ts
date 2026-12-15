@@ -16,10 +16,24 @@ export async function synthesize(text: string, config: Config, signal: AbortSign
   return res
 }
 
-type Reply = { signal: AbortSignal; queue: Promise<void>; player?: Bun.Subprocess<'pipe', 'ignore', 'ignore'> }
+type Reply = {
+  signal: AbortSignal; queue: Promise<void>; sentences: string[]; player?: Bun.Subprocess<'pipe', 'ignore', 'ignore'>
+}
 
-// Streams the TTS's 24 kHz PCM into one pw-play per reply, a sentence at a
-// time, in order, so speech starts once the first sentence is written.
+// Longest block sent in one request: about the paragraphs tried in the voice-tester.
+export const BLOCK_CHARS = 500
+
+// The sentences at the front that fit in one block; at least one.
+export function takeBlock(sentences: string[]): string {
+  let block = sentences.shift()!
+  while (sentences.length && block.length + 1 + sentences[0]!.length <= BLOCK_CHARS) block += ' ' + sentences.shift()
+  return block
+}
+
+// Streams the TTS's 24 kHz PCM into one pw-play per reply, in order. The first
+// sentence is sent as soon as it is written; after that, everything written
+// while one block plays goes in the next, so the voice drifts less than it
+// does between sentences sent one by one.
 export class Speaker {
   private abort = new AbortController()
   private reply: Reply | undefined // the reply Claude is still writing
@@ -53,16 +67,18 @@ export class Speaker {
   }
 
   private queue(text: string, onSentence: (s: string) => void): void {
-    const r = (this.reply ??= { signal: this.abort.signal, queue: this.last.then(() => {}, () => {}) })
+    const r = (this.reply ??= { signal: this.abort.signal, queue: this.last.then(() => {}, () => {}), sentences: [] })
+    r.sentences.push(...splitSentences(stripMarkdown(text)))
     r.queue = r.queue.then(async () => {
-      for (const sentence of splitSentences(stripMarkdown(text))) {
+      while (r.sentences.length) {
         if (r.signal.aborted) return
+        const block = takeBlock(r.sentences)
         r.player ??= Bun.spawn(
           ['pw-play', '--raw', '--rate', '24000', '--channels', '1', '--format', 's16', '-'],
           { stdin: 'pipe', stdout: 'ignore', stderr: 'ignore', signal: r.signal },
         )
-        onSentence(sentence)
-        const res = await synthesize(sentence, this.config, r.signal)
+        onSentence(block)
+        const res = await synthesize(block, this.config, r.signal)
         for await (const chunk of res.body!) { this.onAudio(); await r.player.stdin.write(chunk) }
       }
     })

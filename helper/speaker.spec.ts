@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
-import { Speaker } from './speaker.ts'
+import { BLOCK_CHARS, Speaker, takeBlock } from './speaker.ts'
 
 let spoken: string[] // sentences sent to the TTS
 let players: { played: string[]; isEnded: boolean; isKilled: boolean }[]
@@ -32,21 +32,39 @@ afterEach(() => mock.restore())
 
 const config = { ttsUrl: 'http://k', model: 'm', voice: 'v', instructions: 'i' } as never
 
-test('pieces are spoken sentence by sentence, in order, into one player', async () => {
+test('pieces written together are spoken as one block, into one player', async () => {
   const s = new Speaker(config)
   s.add('Hello. Ho', () => {})
   s.add('w are **you**? Fi', () => {})
   expect(await s.end('ne.', () => {})).toBe('done')
-  expect(spoken).toEqual(['Hello.', 'How are you?', 'Fine.'])
+  expect(spoken).toEqual(['Hello. How are you? Fine.'])
   expect(players.length).toBe(1)
   expect(players[0]!.played.join(' ')).toBe('Hello. How are you? Fine.')
   expect(players[0]!.isEnded).toBe(true)
 })
 
+test('the first sentence goes alone, and what is written while it plays goes in one block', async () => {
+  const s = new Speaker(config)
+  let ended: Promise<string> | undefined
+  onFetch = input => { if (input === 'One.') { s.add('Two. ', () => {}); ended = s.end('Three.', () => {}) } }
+  s.add('One. ', () => {})
+  await Bun.sleep(5)
+  expect(await ended).toBe('done')
+  expect(spoken).toEqual(['One.', 'Two. Three.'])
+})
+
+test('a block holds whole sentences up to BLOCK_CHARS', () => {
+  const long = 'a'.repeat(BLOCK_CHARS * 0.4) + '.'
+  const sentences = [long, long, long]
+  expect(takeBlock(sentences)).toBe(`${long} ${long}`)
+  expect(takeBlock(sentences)).toBe(long)
+  expect(takeBlock(['b'.repeat(BLOCK_CHARS * 2)])).toBe('b'.repeat(BLOCK_CHARS * 2)) // a sentence too long still goes
+})
+
 test('stop drops what is queued and what still arrives, and the next reply speaks', async () => {
   const s = new Speaker(config)
-  onFetch = input => { if (input === 'One.') s.stop() }
-  s.add('One. Two. ', () => {})
+  onFetch = input => { if (input === 'One.') { s.add('Two. ', () => {}); s.stop() } }
+  s.add('One. ', () => {})
   await Bun.sleep(5) // stopped while saying One.
   s.add('Three. ', () => {})
   expect(await s.end('Four.', () => {})).toBe('stopped')
@@ -67,7 +85,10 @@ test('a reply already said in full ends with no player', async () => {
 test('onAudio is told as each piece of audio arrives from the TTS', async () => {
   let pieces = 0
   const s = new Speaker(config, () => { pieces++ })
+  let ended: Promise<string> | undefined
+  onFetch = input => { if (input === 'One.') ended = s.end('Two.', () => {}) }
   s.add('One. ', () => {})
-  expect(await s.end('Two.', () => {})).toBe('done')
+  await Bun.sleep(5)
+  expect(await ended).toBe('done')
   expect(pieces).toBe(2)
 })

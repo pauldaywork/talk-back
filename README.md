@@ -180,8 +180,10 @@ flowchart LR
   slowed by a cold start.
 - **Replies:** a question or request phrase is sent after 2 s. Anything else
   is sent after 6 s of silence. The rule is in `hooks/lib/turnRule.ts`.
-- **Speaking:** Qwen3-TTS speaks the reply sentence by sentence as Claude
-  writes it, not after the turn. While Claude talks, the helper listens for
+- **Speaking:** Qwen3-TTS speaks the reply as Claude writes it, not after
+  the turn. The first sentence goes alone so speech starts quickly; what
+  Claude writes while it plays goes in one block of up to 500 characters,
+  which keeps the voice steadier than sentences sent one by one. While Claude talks, the helper listens for
   "stop", which also drops the rest of the reply.
 
 ## Configuration
@@ -189,7 +191,7 @@ flowchart LR
 **Voice:** Qwen3-TTS 1.7B CustomVoice through
 [qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp). Pick `dylan`
 (the default), `ryan`, `sohee` or `eric` with `/talk-back voice`. `ryan` is the only native English
-speaker; `dylan` and `eric` are Chinese (Beijing and Sichuan dialect). Each sentence is sent with the instruction of the tone picked with
+speaker; `dylan` and `eric` are Chinese (Beijing and Sichuan dialect). Each block is sent with the instruction of the tone picked with
 `/talk-back tone` (the table is in `shared/voices.ts`). The tone changes
 only how the voice sounds, not what Claude says.
 
