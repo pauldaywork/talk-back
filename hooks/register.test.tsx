@@ -419,15 +419,18 @@ test('/talk-back mic test records through the chosen mic and toasts the verdict'
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'mic test' })).text).toContain('holding the mic')
 })
 
-test('/talk-back test speaks the sample with the chosen voice and tone', async ($, on) => {
+test('/talk-back test speaks a sample of the size asked with the chosen voice and tone', async ($, on) => {
   const store = new Map<string, unknown>([['voice', 'sohee'], ['tone', 'quiet']])
   micHarness(on, store)
   await $.session.start({ cwd: '/home/paul/Projects', surface: 'terminal', isInteractive: true })
 
-  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'test' })).text).toContain('sample reply')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'test long' })).text).toContain('long sample')
   await new Promise(r => setTimeout(r, 50))
   const test = runs.find(r => r.argv?.[1]?.endsWith('helper/voiceTest.ts'))
+  expect(test?.argv?.[2]).toBe('long')
   expect(test?.init?.env).toEqual({ TALKBACK_VOICE: 'sohee', TALKBACK_INSTRUCTIONS: 'Speak softly and slowly, in a hushed, soothing tone.' })
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'test' })).text).toContain('short sample')
+  expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'test huge' })).text).toContain('no huge test')
 
   await $.command.run({ command: 'talk-back', ...TYPED, args: '' })
   expect((await $.command.run({ command: 'talk-back', ...TYPED, args: 'test' })).text).toContain('conversation is running')

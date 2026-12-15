@@ -122,9 +122,12 @@ export async function micTest($: EngineInterface) {
   $.ui.toast(`Mic test: peak ${peakDb} dBFS, RMS ${rmsDb} dBFS. ${advice}`)
 }
 
-// Speaks a sample reply with the chosen voice and tone.
-export async function voiceTest($: EngineInterface) {
-  const r = await $.process.run(['bun', `${$.plugin.root}/helper/voiceTest.ts`], { env: await helperEnv($), timeoutMs: 120000 })
+export const TEST_SIZES = ['short', 'medium', 'long']
+
+// Speaks a sample reply of one of TEST_SIZES with the chosen voice and tone.
+export async function voiceTest($: EngineInterface, size: string) {
+  const env = await helperEnv($)
+  const r = await $.process.run(['bun', `${$.plugin.root}/helper/voiceTest.ts`, size], { env, timeoutMs: 600000 })
   if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `exit ${r.exitCode}`)
 }
 
