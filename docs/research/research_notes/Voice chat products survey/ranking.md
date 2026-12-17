@@ -105,7 +105,7 @@ Surveyed tools with a block in the notes but not in the 30:
 - **Gemini for Home (Gemini Live on speakers)**: no use figure. Its
   speech-to-speech upgrade is only "coming soon"
   ([9to5Google](https://9to5google.com/2026/11/18/google-home-gemini-live-update-coming/)),
-  and it repeats Gemini Live (row 2).
+  and it repeats Gemini Live (row 3).
 - **Samsung Bixby (Galaxy AI)**: no use figure, nothing published on
   pipeline, latency or turn-taking, and all its sources are secondary.
 - **Gemini in GM cars (Google built-in)**: 4M is eligible vehicles, not

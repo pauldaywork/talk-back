@@ -43,7 +43,7 @@ with its label, date and source, and don't compare across metrics.
   turn-taking, pauses or pacing
   ([Sesame research](https://sesame.com/research)).
 - **High churn in 2026.** Hume shut its EVI and TTS APIs on 13 November
-  2026 (secondary sources only); Apple pulled Talkie worldwide in November 2026; Ash left the UK in
+  2026 (Hume's own notice, https://www.hume.ai/blog/announcing-evi-3-api); Apple pulled Talkie worldwide in November 2026; Ash left the UK in
   January 2026; Duolingo stopped selling Max; Rosebud retires its original
   voices on 31 December 2026 (sources in each entry).
 - **Work admin by voice is moving into companions and big assistants**
@@ -284,7 +284,7 @@ with its label, date and source, and don't compare across metrics.
 
 ## Dropped
 
-- **Hume EVI (app and demo)** — secondary: Hume's own notice could not be reached. Third-party write-ups say Hume posted a changelog notice on 2 October 2026 and shut its EVI and TTS APIs on 13 November 2026 — https://www.stork.ai/blog/hume-ai-alternatives-2026 ; https://www.cartesia.ai/learn/top-hume-ai-alternatives ; https://micdrop.dev/blog/hume-evi-alternatives . Checked on 2026-12-17: the live changelog index at https://dev.hume.ai/changelog lists only Audio Decisions and Expression Measurement changelogs and no notice; the old EVI docs URLs (https://dev.hume.ai/docs/speech-to-speech-evi/overview, https://dev.hume.ai/docs/empathic-voice-interface-evi/overview) now serve Audio Decisions API docs; the Wayback snapshot stork.ai cites (https://web.archive.org/web/20261003165626/https://dev.hume.ai/changelog) could not be fetched. The vanished EVI docs agree with the shutdown but are not a notice.
+- **Hume EVI (app and demo)** — primary: Hume's own page (read 2026-12-17) says "Hume retired its hosted Empathic Voice Interface (EVI) speech-to-speech API on November 13, 2026." — https://www.hume.ai/blog/announcing-evi-3-api . Third-party write-ups agree, and add a changelog notice on 2 October 2026 and an EVI and TTS shutdown — https://www.stork.ai/blog/hume-ai-alternatives-2026 ; https://www.cartesia.ai/learn/top-hume-ai-alternatives ; https://micdrop.dev/blog/hume-evi-alternatives . Checked on 2026-12-17: the live changelog index at https://dev.hume.ai/changelog lists only Audio Decisions and Expression Measurement changelogs and no notice; the old EVI docs URLs (https://dev.hume.ai/docs/speech-to-speech-evi/overview, https://dev.hume.ai/docs/empathic-voice-interface-evi/overview) now serve Audio Decisions API docs; the Wayback snapshot stork.ai cites (https://web.archive.org/web/20261003165626/https://dev.hume.ai/changelog) could not be fetched. The vanished EVI docs agree with the shutdown but are not a notice.
 - **Wysa** — text chat; voice is only iOS Voice Control navigation, no spoken replies found — https://wysa.com/accessibility-statement ; https://apps.apple.com/app/id1166585565
 - **Stoic** — voice memos and Siri shortcuts only; the AI does not talk back — https://apps.apple.com/us/app/stoic/id1312926037
 - **Reflection** — voice journaling is dictation turned into an entry; no spoken replies found — https://reflection.app/changelog
